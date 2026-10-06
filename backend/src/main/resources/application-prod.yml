@@ -1,0 +1,10 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+jwt:
+  secret: ${JWT_SECRET:nexora-local-development-secret-key-2026}
+
+app:
+  cookie-secure: true

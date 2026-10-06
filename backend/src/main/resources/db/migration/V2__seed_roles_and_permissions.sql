@@ -1,0 +1,30 @@
+INSERT INTO roles (id, name) VALUES
+  (gen_random_uuid(), 'SUPER_ADMIN'),
+  (gen_random_uuid(), 'ADMIN'),
+  (gen_random_uuid(), 'SALES_MANAGER'),
+  (gen_random_uuid(), 'SALES_REP'),
+  (gen_random_uuid(), 'MARKETING_MANAGER'),
+  (gen_random_uuid(), 'SUPPORT_AGENT'),
+  (gen_random_uuid(), 'ACCOUNTANT'),
+  (gen_random_uuid(), 'VIEWER');
+
+INSERT INTO permissions (id, name, description) VALUES
+  (gen_random_uuid(), 'CONTACT_VIEW', 'View contacts'),
+  (gen_random_uuid(), 'CONTACT_CREATE', 'Create contacts'),
+  (gen_random_uuid(), 'CONTACT_UPDATE', 'Update contacts'),
+  (gen_random_uuid(), 'CONTACT_DELETE', 'Delete contacts'),
+  (gen_random_uuid(), 'LEAD_VIEW', 'View leads'),
+  (gen_random_uuid(), 'LEAD_CREATE', 'Create leads'),
+  (gen_random_uuid(), 'LEAD_UPDATE', 'Update leads'),
+  (gen_random_uuid(), 'LEAD_DELETE', 'Delete leads'),
+  (gen_random_uuid(), 'DEAL_VIEW', 'View deals'),
+  (gen_random_uuid(), 'DEAL_CREATE', 'Create deals'),
+  (gen_random_uuid(), 'DEAL_UPDATE', 'Update deals'),
+  (gen_random_uuid(), 'DEAL_DELETE', 'Delete deals'),
+  (gen_random_uuid(), 'INVOICE_VIEW', 'View invoices'),
+  (gen_random_uuid(), 'INVOICE_CREATE', 'Create invoices'),
+  (gen_random_uuid(), 'INVOICE_UPDATE', 'Update invoices'),
+  (gen_random_uuid(), 'INVOICE_DELETE', 'Delete invoices'),
+  (gen_random_uuid(), 'REPORT_VIEW', 'View reports'),
+  (gen_random_uuid(), 'USER_MANAGE', 'Manage users'),
+  (gen_random_uuid(), 'SETTINGS_MANAGE', 'Manage settings');

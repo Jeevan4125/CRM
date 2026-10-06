@@ -1,0 +1,5 @@
+import { AlertTriangle } from 'lucide-react';
+
+export function ConfirmDialog({ title, message, confirmLabel = 'Confirm', pending = false, onConfirm, onCancel }: { title: string; message: string; confirmLabel?: string; pending?: boolean; onConfirm: () => void; onCancel: () => void }) {
+  return <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) onCancel(); }}><section className="form-view-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title"><div className="dialog-heading"><div><p className="form-eyebrow">Confirmation</p><h2 id="confirm-dialog-title">{title}</h2></div><AlertTriangle size={22} className="text-amber-600" /></div><p className="text-sm text-slate-600">{message}</p><div className="dialog-actions"><button type="button" className="button-secondary" disabled={pending} onClick={onCancel}>Cancel</button><button type="button" className="button-primary" disabled={pending} onClick={onConfirm}>{pending ? 'Working...' : confirmLabel}</button></div></section></div>;
+}
