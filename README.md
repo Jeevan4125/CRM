@@ -13,7 +13,7 @@ This project is structured in phases and currently contains the Phase 1 foundati
 
 ## Technology Stack
 
-### Frontend
+### Frontend 
 - React
 - TypeScript
 - Vite
