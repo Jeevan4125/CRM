@@ -1154,6 +1154,24 @@ h1, h2, h3, h4, h5, h6, p {
 }
 
 @media (max-width: 560px) {
+  .auth-register {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .auth-register .auth-story,
+  .auth-register .auth-panel {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .auth-register .auth-panel {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
   .auth-register .auth-form {
     grid-template-columns: minmax(0, 1fr);
   }
