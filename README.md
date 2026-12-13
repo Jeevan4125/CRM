@@ -1,6 +1,6 @@
-# NEXORA CRM
+# Enzo CRM
 
-NEXORA CRM is an enterprise-grade full-stack Customer Relationship Management application built on a React + TypeScript frontend and a Java 21 + Spring Boot backend with PostgreSQL persistence.
+Enzo CRM is an enterprise-grade full-stack Customer Relationship Management application built on a React + TypeScript frontend and a Java 21 + Spring Boot backend with PostgreSQL persistence.
 
 ## Overview
 
