@@ -90,12 +90,25 @@ public class AuthService {
             String organizationName,
             String requestedRole,
             String invitationToken,
-            String totpCode
+            String totpCode,
+            String flow
     ) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        String normalizedFlow = flow == null || flow.isBlank()
+                ? "login"
+                : flow.trim().toLowerCase(Locale.ROOT);
+        if (!normalizedFlow.equals("login") && !normalizedFlow.equals("register")) {
+            throw new IllegalArgumentException("Choose either sign in or sign up to continue.");
+        }
         accountSecurityService.checkLoginAllowed(normalizedEmail);
         User user = userRepository.findByEmail(normalizedEmail).orElse(null);
         boolean newUser = user == null;
+
+        if (newUser
+                && normalizedFlow.equals("login")
+                && (invitationToken == null || invitationToken.isBlank())) {
+            throw new IllegalArgumentException("No CRM account was found for this email. Please sign up first.");
+        }
 
         if (newUser) {
             String selectedRoleName;

@@ -884,6 +884,7 @@ export async function loginWithMfa(payload: {
 }
 
 export async function exchangeClerkSession(payload: {
+  flow: "login" | "register";
   sessionToken: string;
   organizationName?: string;
   role?: string;

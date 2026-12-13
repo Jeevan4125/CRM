@@ -68,7 +68,8 @@ public class ClerkAuthService {
                 request.organizationName(),
                 request.role(),
                 request.invitationToken(),
-                request.totpCode()
+                request.totpCode(),
+                request.flow()
         );
     }
 

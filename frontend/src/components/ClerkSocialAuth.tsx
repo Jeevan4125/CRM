@@ -238,9 +238,11 @@ export function ClerkOAuthCallback({
     setError('');
     try {
       const authContext = loadSocialAuthContext();
-      const { flow, ...accountContext } = authContext;
       const response = await exchangeClerkSession({
-        ...accountContext,
+        flow: authContext.flow ?? 'login',
+        organizationName: authContext.organizationName,
+        role: authContext.role,
+        invitationToken: authContext.invitationToken,
         sessionToken: token,
         totpCode: code,
       });
@@ -250,9 +252,9 @@ export function ClerkOAuthCallback({
         return;
       }
       sessionStorage.removeItem('enzo.clerk-auth-context');
-      const newUserInRegisterFlow = flow === 'register' && response.newUser === true;
+      const newUserInRegisterFlow = authContext.flow === 'register' && response.newUser === true;
       onAuthenticated(
-        newUserInRegisterFlow && !accountContext.invitationToken,
+        newUserInRegisterFlow && !authContext.invitationToken,
         newUserInRegisterFlow,
       );
     } catch (reason) {

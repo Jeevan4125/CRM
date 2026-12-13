@@ -118,7 +118,7 @@ class AuthServiceRegistrationTest {
         });
 
         var response = fixture.auth.loginWithVerifiedIdentity(
-                " Person@Example.Test ", "Person", "Example", null, "SALES_REP", null, null);
+                " Person@Example.Test ", "Person", "Example", null, "SALES_REP", null, null, "register");
 
         assertEquals("person@example.test", response.getEmail());
         assertEquals("SALES_REP", response.getRole());
@@ -128,6 +128,20 @@ class AuthServiceRegistrationTest {
         org.junit.jupiter.api.Assertions.assertTrue(savedUser.getValue().isEmailVerified());
         verify(fixture.workspaces).addMembership(
                 workspaceId, userId, "SALES_REP", "person@example.test");
+    }
+
+    @Test
+    void socialLoginForNewCrmAccountRequiresSignupFirst() {
+        Fixture fixture = fixture();
+        when(fixture.users.findByEmail("person@example.test")).thenReturn(Optional.empty());
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> fixture.auth.loginWithVerifiedIdentity(
+                        "person@example.test", "Person", "Example", null, null, null, null, "login"));
+
+        assertEquals("No CRM account was found for this email. Please sign up first.", error.getMessage());
+        verify(fixture.workspaces, never()).createWorkspace(any(), any());
+        verify(fixture.users, never()).saveAndFlush(any(User.class));
     }
 
     @Test
@@ -144,7 +158,7 @@ class AuthServiceRegistrationTest {
         when(fixture.accountSecurity.mfaRequired("person@example.test")).thenReturn(true);
 
         var response = fixture.auth.loginWithVerifiedIdentity(
-                "person@example.test", "Person", "Example", null, null, null, null);
+                "person@example.test", "Person", "Example", null, null, null, null, "login");
 
         org.junit.jupiter.api.Assertions.assertTrue(response.isMfaRequired());
         assertNull(response.getAccessToken());
