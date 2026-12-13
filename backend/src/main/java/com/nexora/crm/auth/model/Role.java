@@ -26,6 +26,15 @@ public class Role {
     @Column(name = "name", nullable = false, unique = true, length = 100)
     private String name;
 
+    @Column(name = "description", length = 255)
+    private String description;
+
+    @Column(name = "data_scope", nullable = false, length = 20)
+    private String dataScope;
+
+    @Column(name = "system_role", nullable = false)
+    private boolean systemRole;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "role_permissions",

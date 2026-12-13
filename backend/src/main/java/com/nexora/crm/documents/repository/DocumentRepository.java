@@ -21,5 +21,7 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
 
     Optional<Document> findByIdAndOrganizationName(UUID id, String organizationName);
 
+    List<Document> findAllByOrganizationName(String organizationName);
+
     long countByFolderIdAndOrganizationName(UUID folderId, String organizationName);
 }

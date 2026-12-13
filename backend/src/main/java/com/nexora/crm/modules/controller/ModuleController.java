@@ -168,13 +168,13 @@ public class ModuleController {
     }
 
     @GetMapping("/activities")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@rbacService.hasPermission('tasks', 'VIEW')")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getActivities(@RequestParam(required = false) String start, @RequestParam(required = false) String end, Principal principal) {
         return ResponseEntity.ok(ApiResponse.<List<Map<String, Object>>>builder().success(true).message("Activities retrieved").data(crmModuleService.getActivities(principal.getName(), start, end)).build());
     }
 
     @GetMapping("/activities/{entityType}/{id}")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@rbacService.hasPermission(#entityType, 'VIEW')")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getRelatedActivities(@PathVariable String entityType, @PathVariable UUID id, Principal principal) {
         return ResponseEntity.ok(ApiResponse.<List<Map<String, Object>>>builder().success(true).message("Related activities retrieved").data(crmModuleService.getRelatedActivities(entityType, id, principal.getName())).build());
     }

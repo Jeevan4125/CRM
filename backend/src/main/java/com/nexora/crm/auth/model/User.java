@@ -28,6 +28,9 @@ public class User implements UserDetails {
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
+    @Column(name = "user_number", nullable = false, unique = true, updatable = false)
+    private Long userNumber;
+
     @Column(name = "first_name", nullable = false, length = 80)
     private String firstName;
 
@@ -42,6 +45,9 @@ public class User implements UserDetails {
 
     @Column(name = "organization_name", length = 120)
     private String organizationName;
+
+    @Column(name = "workspace_id")
+    private UUID workspaceId;
 
     @Column(name = "enabled", nullable = false)
     private boolean enabled;

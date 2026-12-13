@@ -1,0 +1,101 @@
+.notification-trigger {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+
+.notification-trigger.is-open {
+  border-color: #83b9aa;
+  color: #245f51;
+  background: #e8f5ef;
+}
+
+html[data-theme='black'] .notification-trigger {
+  border-color: #35413c;
+  color: #c3cec9;
+  background: #171d1b;
+}
+
+html[data-theme='black'] .notification-trigger:hover,
+html[data-theme='black'] .notification-trigger.is-open {
+  border-color: #5d9c86;
+  color: #b7e5d3;
+  background: #203a32;
+}
+
+html[data-theme='black'] .notification-center-backdrop {
+  background-color: rgba(0, 0, 0, .62);
+}
+
+html[data-theme='black'] .notification-center-panel {
+  border-color: #35413c !important;
+  color: #e6eeeb;
+  background-color: #171d1b !important;
+  color-scheme: dark;
+}
+
+html[data-theme='black'] .notification-center-header {
+  border-color: #35413c !important;
+}
+
+html[data-theme='black'] .notification-center-title svg {
+  color: #8ecbb8 !important;
+}
+
+html[data-theme='black'] .notification-center-title h3,
+html[data-theme='black'] .notification-center-item-title {
+  color: #edf4f1 !important;
+}
+
+html[data-theme='black'] .notification-center-state,
+html[data-theme='black'] .notification-center-item-message,
+html[data-theme='black'] .notification-center-item-time {
+  color: #a7b3ad !important;
+}
+
+html[data-theme='black'] .notification-center-item.is-read {
+  border-color: #35413c !important;
+  color: #e6eeeb;
+  background-color: #1d2220 !important;
+}
+
+html[data-theme='black'] .notification-center-item.is-unread {
+  border-color: #3e765f !important;
+  color: #e6eeeb;
+  background-color: #20342d !important;
+}
+
+html[data-theme='black'] .notification-center-item:hover {
+  border-color: #65a38e !important;
+  filter: brightness(1.08);
+}
+
+html[data-theme='black'] .notification-center-close,
+html[data-theme='black'] .notification-center-delete {
+  border-color: #3b4641 !important;
+  color: #c2cec8 !important;
+  background-color: #222825 !important;
+}
+
+html[data-theme='black'] .notification-center-close:hover,
+html[data-theme='black'] .notification-center-delete:hover {
+  border-color: #65a38e !important;
+  color: #d3f2e5 !important;
+  background-color: #29483d !important;
+}
+
+html[data-theme='black'] .notification-center-mark-all,
+html[data-theme='black'] .notification-center-mark-read {
+  border-color: #3b675b;
+  color: #b7e5d3;
+  background-color: #20342d;
+}
+
+html[data-theme='black'] .notification-center-mark-all:hover,
+html[data-theme='black'] .notification-center-mark-read:hover {
+  border-color: #65a38e;
+  color: #d3f2e5;
+  background-color: #29483d;
+}
+
+html[data-theme='black'] .notification-center-open-record {
+  color: #8ecbb8 !important;
+}

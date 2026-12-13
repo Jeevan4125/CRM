@@ -70,7 +70,7 @@ public class EngagementController {
     }
 
     @PostMapping("/activities")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@rbacService.hasPermission(#payload['entityType'] != null ? #payload['entityType'] : 'tasks', 'CREATE')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> addActivity(@RequestBody Map<String,Object> payload, Principal principal) {
         Map<String,Object> item = engagementService.addActivity(principal.getName(), String.valueOf(payload.getOrDefault("type", "NOTE")), String.valueOf(payload.getOrDefault("title", "Activity")), payload.get("description") == null ? null : String.valueOf(payload.get("description")), payload.get("entityType") == null ? null : String.valueOf(payload.get("entityType")), payload.get("entityId") == null ? null : UUID.fromString(String.valueOf(payload.get("entityId"))), payload.get("metadata") instanceof Map ? (Map<String,Object>) payload.get("metadata") : new HashMap<>());
         return ResponseEntity.status(201).body(ApiResponse.<Map<String, Object>>builder().success(true).message("Activity created").data(item).build());

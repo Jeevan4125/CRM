@@ -8,3 +8,4 @@ jwt:
 
 app:
   cookie-secure: true
+  message-encryption-key: ${MESSAGE_ENCRYPTION_KEY}

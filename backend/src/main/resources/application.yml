@@ -2,8 +2,14 @@ server:
   port: 8080
 
 spring:
+  config:
+    import: optional:file:./.env[.properties]
   application:
     name: nexora-crm
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/nexora_crm}
     username: ${DB_USERNAME:postgres}
@@ -28,9 +34,10 @@ spring:
     properties:
       mail:
         smtp:
-          auth: false
+          auth: ${MAIL_AUTH:false}
           starttls:
-            enable: false
+            enable: ${MAIL_STARTTLS:false}
+            required: ${MAIL_STARTTLS_REQUIRED:false}
   security:
     user:
       name: admin
@@ -43,6 +50,24 @@ jwt:
   secret: ${JWT_SECRET:nexora-local-development-secret-key-2026}
   expiration-ms: 3600000
   refresh-expiration-ms: 604800000
+
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  webhook-secret: ${WEBHOOK_SECRET:change-me}
+  message-encryption-key: ${MESSAGE_ENCRYPTION_KEY:nexora-local-development-message-key-2026}
+
+clerk:
+  enabled: ${CLERK_ENABLED:false}
+  secret-key: ${CLERK_SECRET_KEY:}
+  issuer: ${CLERK_ISSUER:}
+  jwks-url: ${CLERK_JWKS_URL:}
+  allowed-parties: ${CLERK_ALLOWED_PARTIES:http://localhost:5173,http://127.0.0.1:5173}
+
+twilio:
+  account-sid: ${TWILIO_ACCOUNT_SID:}
+  auth-token: ${TWILIO_AUTH_TOKEN:}
+  from-number: ${TWILIO_FROM_NUMBER:}
+  whatsapp-from: ${TWILIO_WHATSAPP_FROM:}
 
 management:
   endpoints:

@@ -2,6 +2,7 @@ package com.nexora.crm.engagement.service;
 
 import com.nexora.crm.auth.model.User;
 import com.nexora.crm.auth.repository.UserRepository;
+import com.nexora.crm.common.security.MessageEncryptionService;
 import com.nexora.crm.engagement.model.*;
 import com.nexora.crm.engagement.repository.*;
 import jakarta.mail.internet.InternetAddress;
@@ -10,8 +11,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 import java.util.*;
 
 @Service
@@ -21,6 +24,7 @@ public class EmailService {
     private final EmailMessageRepository emailMessages;
     private final EmailTemplateRepository templates;
     private final UserRepository users;
+    private final MessageEncryptionService messageEncryption;
     @Value("${spring.mail.host:localhost}") private String host;
     @Value("${spring.mail.port:1025}") private Integer port;
     @Value("${spring.mail.username:}") private String username;
@@ -30,7 +34,7 @@ public class EmailService {
         return user.getOrganizationName() == null || user.getOrganizationName().isBlank() ? "default" : user.getOrganizationName();
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Map<String,Object> send(String email, Map<String,Object> payload) {
         if (javaMailSender == null || ("localhost".equalsIgnoreCase(host) && (port == null || port == 1025) && (username == null || username.isBlank()))) {
             throw new IllegalStateException("Email service is not configured. Set MAIL_HOST, MAIL_PORT, MAIL_USERNAME, and MAIL_PASSWORD in the backend environment.");
@@ -40,19 +44,50 @@ public class EmailService {
         String subject = String.valueOf(payload.getOrDefault("subject", ""));
         String body = String.valueOf(payload.getOrDefault("body", ""));
         if (subject.isBlank() || body.isBlank()) throw new IllegalArgumentException("Subject and message are required");
-        EmailMessage msg = EmailMessage.builder().organizationName(org(email)).senderEmail(email).recipients(to).cc(payload.get("cc") == null ? "" : String.valueOf(payload.get("cc"))).bcc(payload.get("bcc") == null ? "" : String.valueOf(payload.get("bcc"))).subject(subject).body(body).status("SENT").build();
+        EmailMessage msg = EmailMessage.builder()
+                .organizationName(org(email))
+                .senderEmail(email)
+                .recipients(to)
+                .cc(payload.get("cc") == null ? "" : String.valueOf(payload.get("cc")))
+                .bcc(payload.get("bcc") == null ? "" : String.valueOf(payload.get("bcc")))
+                .subject(subject)
+                .body(messageEncryption.encrypt(body))
+                .status("SENT")
+                .trackingId(UUID.randomUUID())
+                .build();
         try {
             MimeMessage mime = javaMailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mime, true, "UTF-8");
-            helper.setFrom(new InternetAddress(email));
+            InternetAddress sender = new InternetAddress(email);
+            helper.setFrom(sender);
+            helper.setReplyTo(sender);
+            mime.setSender(sender);
             helper.setTo(InternetAddress.parse(to));
             if (payload.get("cc") != null && !String.valueOf(payload.get("cc")).isBlank()) helper.setCc(InternetAddress.parse(String.valueOf(payload.get("cc"))));
             if (payload.get("bcc") != null && !String.valueOf(payload.get("bcc")).isBlank()) helper.setBcc(InternetAddress.parse(String.valueOf(payload.get("bcc"))));
             helper.setSubject(subject);
             helper.setText(body, true);
+            Object attachments = payload.get("attachments");
+            if (attachments instanceof List<?> attachmentList) {
+                for (Object attachment : attachmentList) {
+                    if (!(attachment instanceof Map<?, ?> attachmentMap)) continue;
+                    String name = Objects.toString(attachmentMap.get("name"), "attachment");
+                    String base64 = Objects.toString(attachmentMap.get("base64"), "");
+                    if (base64.isBlank()) continue;
+                    helper.addAttachment(name, new ByteArrayResource(Base64.getDecoder().decode(base64)));
+                }
+            }
             javaMailSender.send(mime);
             msg = emailMessages.save(msg);
-            return Map.of("id", msg.getId(), "status", msg.getStatus(), "subject", msg.getSubject());
+            return Map.of(
+                    "id", msg.getId(),
+                    "status", msg.getStatus(),
+                    "subject", msg.getSubject(),
+                    "senderEmail", msg.getSenderEmail(),
+                    "recipient", msg.getRecipients(),
+                    "sentAt", msg.getCreatedAt(),
+                    "trackingId", msg.getTrackingId()
+            );
         } catch (Exception ex) {
             msg.setStatus("FAILED");
             emailMessages.save(msg);

@@ -2,6 +2,7 @@ package com.nexora.crm.engagement.service;
 
 import com.nexora.crm.auth.model.User;
 import com.nexora.crm.auth.repository.UserRepository;
+import com.nexora.crm.auth.service.RbacService;
 import com.nexora.crm.modules.model.CrmRecord;
 import com.nexora.crm.modules.repository.CrmRecordRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +15,7 @@ import java.util.*;
 public class SearchService {
     private final CrmRecordRepository records;
     private final UserRepository users;
+    private final RbacService rbacService;
 
     public Map<String, Object> search(String email, String query) {
         String trimmedQuery = query == null ? "" : query.trim();
@@ -26,7 +28,8 @@ public class SearchService {
                 ? "default"
                 : user.getOrganizationName();
 
-        List<CrmRecord> found = records.globalSearch(org, trimmedQuery, PageRequest.of(0, 50));
+        List<CrmRecord> found = records.globalSearch(
+                org, rbacService.dataScope(email), email, trimmedQuery, PageRequest.of(0, 50));
         Map<String, List<Map<String, Object>>> grouped = new LinkedHashMap<>();
         for (CrmRecord record : found) {
             grouped.computeIfAbsent(record.getModule(), ignored -> new ArrayList<>())

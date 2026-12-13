@@ -24,7 +24,7 @@ public class ImportController {
     private final CrmModuleService crmModuleService;
 
     @GetMapping("/modules")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@crmModuleService.hasPermission('imports', 'IMPORT')")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getModules() {
         return ResponseEntity.ok(ApiResponse.<List<Map<String, Object>>>builder()
                 .success(true)

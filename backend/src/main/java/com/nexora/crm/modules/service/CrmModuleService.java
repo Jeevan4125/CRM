@@ -3,6 +3,10 @@ package com.nexora.crm.modules.service;
 import com.nexora.crm.common.exception.ResourceNotFoundException;
 import com.nexora.crm.common.exception.ConflictException;
 import com.nexora.crm.auth.repository.UserRepository;
+import com.nexora.crm.auth.service.RbacService;
+import com.nexora.crm.automation.service.AutomationService;
+import com.nexora.crm.automation.service.FollowUpReminderService;
+import com.nexora.crm.collaboration.service.CollaborationService;
 import com.nexora.crm.modules.model.CrmRecord;
 import com.nexora.crm.modules.repository.CrmRecordRepository;
 import lombok.RequiredArgsConstructor;
@@ -37,19 +41,24 @@ public class CrmModuleService {
 
     private final CrmRecordRepository repository;
     private final UserRepository userRepository;
+    private final AutomationService automationService;
+    private final FollowUpReminderService followUpReminderService;
+    private final CollaborationService collaborationService;
+    private final RbacService rbacService;
 
     @Transactional(readOnly = true)
     public Page<Map<String, Object>> getModuleData(String module, int page, int size, String query, String status, String priority, boolean overdue, String username) {
         String normalizedModule = normalizeModule(module);
         String organizationName = organizationFor(username);
+        String dataScope = rbacService.dataScope(username);
         Pageable pageable = PageRequest.of(page, size);
         Page<CrmRecord> records = "tasks".equals(normalizedModule) && (query == null || query.isBlank())
-            ? repository.findTasks(organizationName, blankToNull(status), blankToNull(priority), overdue, pageable)
+            ? repository.findTasksByScope(organizationName, dataScope, username, blankToNull(status), blankToNull(priority), overdue, pageable)
             : "tasks".equals(normalizedModule)
-            ? repository.searchTasks(organizationName, query.trim(), blankToNull(status), blankToNull(priority), overdue, pageable)
+            ? repository.searchTasksByScope(organizationName, dataScope, username, query.trim(), blankToNull(status), blankToNull(priority), overdue, pageable)
             : query == null || query.isBlank()
-            ? repository.findByModuleAndOrganizationName(normalizedModule, organizationName, pageable)
-            : repository.searchByModule(normalizedModule, organizationName, query.trim(), pageable);
+            ? repository.findByModuleAndScope(normalizedModule, organizationName, dataScope, username, pageable)
+            : repository.searchByModuleAndScope(normalizedModule, organizationName, dataScope, username, query.trim(), pageable);
         return records.map(this::toResponse);
     }
 
@@ -58,48 +67,12 @@ public class CrmModuleService {
     }
 
     public boolean hasPermission(String module, String action) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return false;
-        }
-        String normalizedModule = module == null ? "" : module.trim().toLowerCase(Locale.ROOT);
-        if ("imports".equals(normalizedModule) && "IMPORT".equalsIgnoreCase(action)) {
-            return authentication.getAuthorities().stream()
-                    .anyMatch(authority -> authority.getAuthority().equals("IMPORT_DATA")
-                            || authority.getAuthority().equals("ROLE_ADMIN")
-                            || authority.getAuthority().equals("ROLE_SUPER_ADMIN"));
-        }
-        String permissionName = normalizeModule(normalizedModule);
-        Map<String, String> permissionModules = Map.ofEntries(
-            Map.entry("companies", "COMPANY"),
-            Map.entry("contacts", "CONTACT"),
-            Map.entry("deals", "DEAL"),
-            Map.entry("leads", "LEAD"),
-            Map.entry("invoices", "INVOICE"),
-            Map.entry("tasks", "TASK"),
-            Map.entry("calls", "CALL"),
-            Map.entry("meetings", "MEETING"),
-            Map.entry("products", "PRODUCT"),
-            Map.entry("quotes", "QUOTE"),
-            Map.entry("payments", "PAYMENT"),
-            Map.entry("tickets", "TICKET"),
-            Map.entry("campaigns", "CAMPAIGN"),
-            Map.entry("reports", "REPORT"),
-            Map.entry("settings", "SETTINGS")
-        );
-        String permission = "settings".equals(normalizedModule)
-                ? "SETTINGS_MANAGE"
-            : permissionModules.getOrDefault(normalizedModule, normalizedModule.toUpperCase(Locale.ROOT)) + "_" + action;
-        return authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals(permission)
-                        || authority.getAuthority().equals("ROLE_ADMIN")
-                        || authority.getAuthority().equals("ROLE_SUPER_ADMIN"));
+        return rbacService.hasPermission(module, action);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> getRecord(String module, UUID id, String username) {
-        CrmRecord record = repository.findByIdAndModuleAndOrganizationName(id, normalizeModule(module), organizationFor(username))
-                .orElseThrow(() -> new ResourceNotFoundException("CRM record not found"));
+        CrmRecord record = findRecord(module, id, username);
         return toResponse(record);
     }
 
@@ -124,13 +97,22 @@ public class CrmModuleService {
             recalculateInvoiceFromPayments(record.getData().get("invoiceId"), createdBy);
         }
         if ("deals".equals(normalizedModule)) recordDealActivity(saved, "DEAL_CREATED", null, value(saved, "stage"), createdBy);
+        automationService.handleRecordEvent(createdBy, normalizedModule, saved.getId(), "record_created", saved.getData());
+        collaborationService.recordAudit(createdBy, "CREATED", normalizedModule, saved.getId(), saved.getData());
         return toResponse(saved);
     }
 
     @Transactional
+    public Map<String, Object> ensureCompanyRecord(String companyName, String username) {
+        String organization = organizationFor(username);
+        return repository.findFirstByModuleOrganizationAndField("companies", organization, "name", companyName)
+                .map(this::toResponse)
+                .orElseGet(() -> createRecord("companies", Map.of("name", companyName), username));
+    }
+
+    @Transactional
     public Map<String, Object> updateRecord(String module, UUID id, Map<String, Object> payload, String username) {
-        CrmRecord record = repository.findByIdAndModuleAndOrganizationName(id, normalizeModule(module), organizationFor(username))
-                .orElseThrow(() -> new ResourceNotFoundException("CRM record not found"));
+        CrmRecord record = findRecord(module, id, username);
         if ("deals".equals(record.getModule())) validateDeal(sanitizePayload(payload));
         if ("payments".equals(record.getModule()) && payload.containsKey("invoiceId") && !String.valueOf(record.getData().get("invoiceId")).equals(String.valueOf(payload.get("invoiceId")))) {
             throw new IllegalArgumentException("Payment invoice relationship cannot be changed");
@@ -139,6 +121,8 @@ public class CrmModuleService {
         record.getData().putAll(sanitizePayload(payload));
         record.touchForUpdate();
         CrmRecord saved = repository.save(record);
+        automationService.handleRecordEvent(username, record.getModule(), saved.getId(), "record_updated", saved.getData());
+        collaborationService.recordAudit(username, "UPDATED", record.getModule(), saved.getId(), saved.getData());
         if ("tasks".equals(record.getModule()) && "COMPLETED".equalsIgnoreCase(String.valueOf(record.getData().get("status")))) {
             record.getData().putIfAbsent("completedAt", java.time.Instant.now().toString());
             repository.save(record);
@@ -158,6 +142,7 @@ public class CrmModuleService {
         task.touchForUpdate();
         CrmRecord saved = repository.save(task);
         createActivityEvent("TASK_STATUS_CHANGED", task, username, Map.of("status", normalized));
+        automationService.handleRecordEvent(username, "tasks", saved.getId(), "task_status_changed", saved.getData());
         return toResponse(saved);
     }
 
@@ -307,15 +292,19 @@ public class CrmModuleService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getActivities(String username, String start, String end) {
         String organization = organizationFor(username);
+        String scope = rbacService.dataScope(username);
         List<CrmRecord> records = start == null || end == null || start.isBlank() || end.isBlank()
-                ? repository.findActivities(organization)
-                : repository.findActivitiesBetween(organization, start, end);
+                ? repository.findActivities(organization, scope, username)
+                : repository.findActivitiesBetween(organization, start, end, scope, username);
         return records.stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getRelatedActivities(String entityType, UUID entityId, String username) {
-        return repository.findActivitiesByRelatedEntity(organizationFor(username), entityType.toUpperCase(Locale.ROOT), entityId.toString()).stream().map(this::toResponse).toList();
+        findRecord(entityType, entityId, username);
+        return repository.findActivitiesByRelatedEntity(
+                organizationFor(username), entityType.toUpperCase(Locale.ROOT), entityId.toString(),
+                rbacService.dataScope(username), username).stream().map(this::toResponse).toList();
     }
 
     private void createActivityEvent(String type, CrmRecord source, String username, Map<String, Object> details) {
@@ -328,10 +317,10 @@ public class CrmModuleService {
 
     @Transactional
     public void deleteRecord(String module, UUID id, String username) {
-        CrmRecord record = repository.findByIdAndModuleAndOrganizationName(id, normalizeModule(module), organizationFor(username))
-                .orElseThrow(() -> new ResourceNotFoundException("CRM record not found"));
+        CrmRecord record = findRecord(module, id, username);
         String normalizedModule = normalizeModule(module);
-        if ("companies".equals(normalizedModule) && !repository.findContactsByCompany(organizationFor(username), id.toString()).isEmpty()) {
+        if ("companies".equals(normalizedModule) && !repository.findContactsByCompany(
+                organizationFor(username), id.toString(), rbacService.dataScope(username), username).isEmpty()) {
             throw new ConflictException("Company has related contacts. Remove or reassign them before deleting it.");
         }
         Object invoiceId = "payments".equals(normalizedModule) ? record.getData().get("invoiceId") : null;
@@ -342,14 +331,18 @@ public class CrmModuleService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getCompanyContacts(UUID companyId, String username) {
         findRecord("companies", companyId, username);
-        return repository.findContactsByCompany(organizationFor(username), companyId.toString()).stream().map(this::toResponse).toList();
+        return repository.findContactsByCompany(
+                organizationFor(username), companyId.toString(), rbacService.dataScope(username), username)
+                .stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getRelatedDeals(String field, UUID relatedId, String username) {
         if ("companyId".equals(field)) findRecord("companies", relatedId, username);
         if ("contactId".equals(field)) findRecord("contacts", relatedId, username);
-        return repository.findDealsByRelation(organizationFor(username), field, relatedId.toString()).stream().map(this::toResponse).toList();
+        return repository.findDealsByRelation(
+                organizationFor(username), field, relatedId.toString(), rbacService.dataScope(username), username)
+                .stream().map(this::toResponse).toList();
     }
 
     @Transactional
@@ -413,8 +406,24 @@ public class CrmModuleService {
     }
 
     private CrmRecord findRecord(String module, UUID id, String username) {
-        return repository.findByIdAndModuleAndOrganizationName(id, module, organizationFor(username))
-                .orElseThrow(() -> new ResourceNotFoundException("CRM record not found"));
+        String normalizedModule = normalizeModule(module);
+        String scope = rbacService.dataScope(username);
+        CrmRecord record = "SYSTEM".equals(scope)
+                ? repository.findByIdAndModule(id, normalizedModule).orElse(null)
+                : repository.findByIdAndModuleAndOrganizationName(id, normalizedModule, organizationFor(username)).orElse(null);
+        if (record == null || ("ASSIGNED".equals(scope) && !isAssignedTo(record, username))) {
+            throw new ResourceNotFoundException("CRM record not found");
+        }
+        return record;
+    }
+
+    private boolean isAssignedTo(CrmRecord record, String email) {
+        if (email.equalsIgnoreCase(record.getCreatedBy())) return true;
+        for (String field : List.of("owner", "ownerEmail", "assignedTo", "assignedToEmail")) {
+            Object value = record.getData().get(field);
+            if (value != null && email.equalsIgnoreCase(value.toString())) return true;
+        }
+        return false;
     }
 
     private CrmRecord newRecord(String module, Map<String, Object> data, String username, String organization) {
@@ -487,7 +496,11 @@ public class CrmModuleService {
     public Map<String, Object> getPipeline(String username) {
         Map<String, Object> result = new LinkedHashMap<>();
         List<Map<String, Object>> stages = new java.util.ArrayList<>();
-        Map<String, Object[]> totals = repository.dealStageSummary(organizationFor(username)).stream().collect(java.util.stream.Collectors.toMap(row -> String.valueOf(row[0]).toUpperCase(Locale.ROOT), row -> row, (left, right) -> left));
+        int stalledDays = followUpReminderService.dealStalledDays(username);
+        Map<String, Object[]> totals = repository.dealStageSummary(
+                organizationFor(username), rbacService.dataScope(username), username).stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        row -> String.valueOf(row[0]).toUpperCase(Locale.ROOT), row -> row, (left, right) -> left));
         for (String stage : DEAL_STAGES) {
             Object[] row = totals.get(stage);
             stages.add(Map.of("stage", stage, "count", row == null ? 0L : ((Number) row[1]).longValue(), "amount", row == null ? java.math.BigDecimal.ZERO : row[2]));
@@ -499,6 +512,23 @@ public class CrmModuleService {
         });
         result.put("stages", stages);
         result.put("activeValue", stages.stream().filter(row -> !Set.of("WON", "LOST").contains(row.get("stage"))).mapToDouble(row -> Double.parseDouble(String.valueOf(row.get("amount")))).sum());
+        Object[] metrics = repository.pipelineInsights(
+                organizationFor(username), rbacService.dataScope(username), username, stalledDays
+        ).stream().findFirst().orElseThrow(() -> new IllegalStateException("Pipeline insights could not be calculated"));
+        long wonDeals = ((Number) metrics[3]).longValue();
+        long lostDeals = ((Number) metrics[4]).longValue();
+        long closedDeals = wonDeals + lostDeals;
+        Map<String, Object> insights = new LinkedHashMap<>();
+        insights.put("openDeals", ((Number) metrics[0]).longValue());
+        insights.put("openPipelineValue", metrics[1]);
+        insights.put("weightedForecast", metrics[2]);
+        insights.put("wonDeals", wonDeals);
+        insights.put("lostDeals", lostDeals);
+        insights.put("winRate", closedDeals == 0 ? 0 : wonDeals * 100.0 / closedDeals);
+        insights.put("stalledDeals", ((Number) metrics[5]).longValue());
+        insights.put("stalledAfterDays", stalledDays);
+        insights.put("overdueDeals", ((Number) metrics[6]).longValue());
+        result.put("insights", insights);
         return result;
     }
 

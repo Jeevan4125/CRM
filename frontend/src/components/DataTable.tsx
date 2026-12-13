@@ -34,7 +34,7 @@ export function DataTable<T extends Record<string, any>>({ columns, rows, title,
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+    <div className="responsive-data-table overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
       <div className="border-b border-slate-200 bg-slate-50 px-5 py-4">
         <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
       </div>
@@ -57,9 +57,9 @@ export function DataTable<T extends Record<string, any>>({ columns, rows, title,
                 {columns.map((column) => {
                   const rawValue = row[column.key];
                   const value = column.render ? column.render(rawValue, row) : rawValue ?? '—';
-                  return <td key={String(column.key)} className="px-4 py-3 align-top">{value}</td>;
+                  return <td key={String(column.key)} data-label={column.label} className="px-4 py-3 align-top">{value}</td>;
                 })}
-                <td className="whitespace-nowrap px-4 py-3 text-right align-top">
+                <td data-label="Actions" className="whitespace-nowrap px-4 py-3 text-right align-top">
                   <div className="flex justify-end gap-2">
                     <button type="button" onClick={() => onPreview(row)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700" title="Preview record" aria-label="Preview record"><Eye size={16} /></button>
                     <button type="button" onClick={() => onEdit(row)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700" title="Edit record" aria-label="Edit record"><Pencil size={16} /></button>

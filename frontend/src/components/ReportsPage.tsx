@@ -1,10 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChevronDown, Download, FileText, MoreHorizontal, Printer, RefreshCw, Sheet } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import * as XLSX from 'xlsx';
-import { fetchDashboard } from '../lib/crmApi';
+import {
+  createScheduledReport,
+  deleteScheduledReport,
+  fetchDashboard,
+  fetchSalesGoal,
+  fetchScheduledReports,
+  runScheduledReport,
+  saveSalesGoal,
+  updateScheduledReport,
+  type SalesGoal,
+} from '../lib/crmApi';
 
 const colors = ['#2f7c70', '#4f8fc0', '#d99545', '#a75d78', '#7d6ba6', '#6b7280'];
 
@@ -69,7 +79,7 @@ function money(value: number) {
 }
 
 function sanitizeFilename(name: string) {
-  return name.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'nexora-report';
+  return name.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'enzo-report';
 }
 
 function formatDateTime(date = new Date()) {
@@ -126,7 +136,7 @@ function toCsv(rows: Array<Array<unknown>>) {
 
 function getReportFilename(extension: string) {
   const stamp = new Date().toISOString().slice(0, 10);
-  return `${sanitizeFilename('nexora-sales-report')}-${stamp}.${extension}`;
+  return `${sanitizeFilename('enzo-sales-report')}-${stamp}.${extension}`;
 }
 
 function drawReportHeader(doc: jsPDF) {
@@ -136,7 +146,7 @@ function drawReportHeader(doc: jsPDF) {
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
-  doc.text('NEXORA CRM', margin, 48);
+  doc.text('ENZO CRM', margin, 48);
   doc.setFontSize(24);
   doc.text('SALES REPORT', margin, 72);
   doc.setFont('helvetica', 'normal');
@@ -154,7 +164,7 @@ function drawReportFooter(doc: jsPDF, pageNumber: number, totalPages: number) {
   doc.setDrawColor(148, 163, 184);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.text(`Nexora CRM | Page ${pageNumber} of ${totalPages}`, margin, pageHeight - 22);
+  doc.text(`Enzo CRM | Page ${pageNumber} of ${totalPages}`, margin, pageHeight - 22);
 }
 
 function drawPdfValue(doc: jsPDF, value: string, x: number, y: number) {
@@ -320,7 +330,7 @@ function createPrintableHtml(data: any) {
     <html>
       <head>
         <meta charset="utf-8" />
-        <title>Nexora CRM Report</title>
+        <title>Enzo CRM Report</title>
         <style>
           * { box-sizing: border-box; }
           body { margin: 0; font-family: Arial, sans-serif; color: #1f2937; background: #fff; }
@@ -338,7 +348,7 @@ function createPrintableHtml(data: any) {
       </head>
       <body>
         <div class="print-shell">
-          <h1>NEXORA CRM</h1>
+          <h1>ENZO CRM</h1>
           <h2>Sales Report</h2>
           <div class="meta">Generated: ${formatDateTime()}<br />Filter state: Current live dashboard view</div>
 
@@ -462,7 +472,7 @@ function exportExcelReport(data: any) {
   const workbook = XLSX.utils.book_new();
   const summaryRows = buildSummaryRows(data);
   const summarySheet = XLSX.utils.aoa_to_sheet([
-    ['NEXORA CRM'],
+    ['ENZO CRM'],
     ['Sales Report'],
     ['Generated', formatDateTime()],
     ['Filter state', 'Current live dashboard view'],
@@ -502,6 +512,11 @@ function exportCsvReport(data: any) {
 }
 
 export function ReportsPage() {
+  const queryClient = useQueryClient();
+  const period = useMemo(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() + 1 };
+  }, []);
   const { data, isLoading, error, dataUpdatedAt, refetch } = useQuery({
     queryKey: ['reports-dashboard'],
     queryFn: () => fetchDashboard(),
@@ -510,12 +525,91 @@ export function ReportsPage() {
   });
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
   const showModuleReport = true;
   const showStatusReport = true;
   const showTrendReport = true;
   const showLeadTarget = true;
   const leadTarget = 1000;
   const [widgetNotice, setWidgetNotice] = useState('');
+  const goalQuery = useQuery({
+    queryKey: ['sales-goal', period.year, period.month],
+    queryFn: () => fetchSalesGoal(period.year, period.month),
+  });
+  const schedulesQuery = useQuery({
+    queryKey: ['scheduled-reports'],
+    queryFn: fetchScheduledReports,
+  });
+  const [goalTargets, setGoalTargets] = useState({
+    revenueTarget: 0,
+    leadsTarget: 0,
+    dealsTarget: 0,
+  });
+
+  useEffect(() => {
+    if (!exportOpen) return;
+    const closeOnOutsidePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !exportMenuRef.current?.contains(event.target)) {
+        setExportOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointerDown);
+  }, [exportOpen]);
+
+  const saveGoal = useMutation({
+    mutationFn: () => saveSalesGoal(period.year, period.month, goalTargets),
+    onSuccess: (goal) => {
+      queryClient.setQueryData(['sales-goal', period.year, period.month], goal);
+      setWidgetNotice('Sales goal saved.');
+      window.setTimeout(() => setWidgetNotice(''), 2200);
+    },
+    onError: () => setWidgetNotice('Unable to save sales goal.'),
+  });
+  const [scheduleName, setScheduleName] = useState('');
+  const [scheduleFormat, setScheduleFormat] = useState<'PDF' | 'XLSX'>('PDF');
+  const [scheduleFrequency, setScheduleFrequency] = useState<'DAILY' | 'WEEKLY' | 'MONTHLY'>('WEEKLY');
+  const [scheduleRecipients, setScheduleRecipients] = useState('');
+  const createSchedule = useMutation({
+    mutationFn: () => createScheduledReport({
+      name: scheduleName,
+      format: scheduleFormat,
+      frequency: scheduleFrequency,
+      recipients: scheduleRecipients,
+    }),
+    onSuccess: () => {
+      setScheduleName('');
+      setScheduleRecipients('');
+      setWidgetNotice('Scheduled report created.');
+      queryClient.invalidateQueries({ queryKey: ['scheduled-reports'] });
+    },
+    onError: (reason) => setWidgetNotice(reason instanceof Error ? reason.message : 'Unable to create scheduled report.'),
+  });
+  const runSchedule = useMutation({
+    mutationFn: (id: string) => runScheduledReport(id),
+    onSuccess: () => {
+      setWidgetNotice('Scheduled report sent.');
+      queryClient.invalidateQueries({ queryKey: ['scheduled-reports'] });
+    },
+    onError: (reason) => setWidgetNotice(reason instanceof Error ? reason.message : 'Unable to run scheduled report.'),
+  });
+  const toggleSchedule = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => updateScheduledReport(id, { enabled }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['scheduled-reports'] }),
+  });
+  const removeSchedule = useMutation({
+    mutationFn: (id: string) => deleteScheduledReport(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['scheduled-reports'] }),
+  });
+
+  useEffect(() => {
+    if (!goalQuery.data) return;
+    setGoalTargets({
+      revenueTarget: Number(goalQuery.data.revenueTarget ?? 0),
+      leadsTarget: Number(goalQuery.data.leadsTarget ?? 0),
+      dealsTarget: Number(goalQuery.data.dealsTarget ?? 0),
+    });
+  }, [goalQuery.data]);
 
   const exportMenuItems = useMemo(() => [
     { id: 'pdf', label: 'Export as PDF', icon: FileText },
@@ -561,13 +655,21 @@ export function ReportsPage() {
   const statusDownload = ['Status,Records', ...statuses.map((item) => `${item.name},${item.value}`)].join('\n');
   const trendDownload = ['Month,Records', ...trendData.map((item) => `${item.month},${item.records}`)].join('\n');
   const leadDownload = `Metric,Value\nLeads,${data.totalLeads}\nTarget,${leadTarget}\nRemaining,${Math.max(0, leadTarget - Number(data.totalLeads ?? 0))}`;
+  const intelligence = data.salesIntelligence;
+  const goal = goalQuery.data as SalesGoal | undefined;
+  const forecast = intelligence?.forecast ?? { openPipeline: 0, weightedForecast: 0, averageProbability: 0 };
+  const monthlyForecast = intelligence?.monthlyForecast ?? [];
+  const winLoss = intelligence?.winLoss ?? [];
+  const leadSources = intelligence?.leadSourceConversion ?? [];
+  const representatives = intelligence?.representativePerformance ?? [];
+  const pipelineAging = intelligence?.pipelineAging ?? [];
 
   return (
     <div className="reports-page space-y-6 p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><div className="text-sm text-slate-500">Analytics</div><h1 className="text-2xl font-semibold text-slate-900">Reports</h1><p className="mt-1 text-sm text-slate-500">Live organization metrics from CRM records.</p></div>
         <div className="reports-header-actions">
-          <div className="reports-export-wrap">
+          <div ref={exportMenuRef} className="reports-export-wrap">
             <button type="button" className="reports-export-button" onClick={() => setExportOpen((current) => !current)} disabled={exporting}>
               <span>{exporting ? 'Preparing...' : 'Export'}</span>
               <ChevronDown size={15} />
@@ -587,8 +689,106 @@ export function ReportsPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="reports-summary-grid grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {[['Total leads', data.totalLeads], ['Converted leads', data.convertedLeads], ['Total deals', data.totalDeals], ['Open deals', data.openOpportunities], ['Pipeline value', money(Number(data.activePipelineValue))], ['Won deal value', money(Number(data.wonDealValue))], ['Total invoiced', money(Number(data.invoiceTotal))], ['Paid amount', money(Number(data.totalPaid))], ['Outstanding', money(Number(data.outstandingAmount))], ['Overdue', money(Number(data.overdueAmount))], ['Quotes', data.totalQuotes], ['Payments', data.totalPayments]].map(([label, value]) => <div key={String(label)} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="text-sm text-slate-500">{String(label)}</div><div className="mt-2 text-2xl font-semibold text-slate-900">{String(value)}</div></div>)}
+      </div>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+        <div className="mb-5"><h2 className="text-lg font-semibold text-slate-900">Sales forecast</h2><p className="mt-1 text-sm text-slate-500">Weighted pipeline by deal stage and expected close month.</p></div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {[['Open pipeline', money(Number(forecast.openPipeline))], ['Weighted forecast', money(Number(forecast.weightedForecast))], ['Average probability', `${Number(forecast.averageProbability * 100).toFixed(1)}%`]].map(([label, value]) => <div key={label} className="rounded-xl bg-slate-50 p-4"><div className="text-xs uppercase tracking-wide text-slate-500">{label}</div><div className="mt-2 text-xl font-semibold">{value}</div></div>)}
+        </div>
+        <div className="mt-5 h-72">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={monthlyForecast}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="month" />
+              <YAxis tickFormatter={(value) => `₹${Number(value).toLocaleString('en-IN')}`} />
+              <Tooltip formatter={(value) => money(Number(value))} />
+              <Bar dataKey="openAmount" name="Open pipeline" fill="#afc3dc" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="weightedForecast" name="Weighted forecast" fill="#2f7c70" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+          <h2 className="text-lg font-semibold">Win / loss analysis</h2>
+          <p className="mt-1 text-sm text-slate-500">Closed deal outcomes and value.</p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {winLoss.map((item) => <div key={item.outcome} className={`rounded-xl p-4 ${item.outcome === 'Won' ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900'}`}><div className="text-sm font-semibold">{item.outcome}</div><div className="mt-2 text-2xl font-semibold">{item.count}</div><div className="mt-1 text-sm">{money(Number(item.value))}</div></div>)}
+            {!winLoss.length && <p className="text-sm text-slate-500">No closed deals yet.</p>}
+          </div>
+
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+          <h2 className="text-lg font-semibold">Lead source conversion</h2>
+          <p className="mt-1 text-sm text-slate-500">Conversion performance by lead source.</p>
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full text-left text-sm"><thead><tr className="border-b text-xs uppercase text-slate-400"><th className="pb-2">Source</th><th>Leads</th><th>Converted</th><th>Rate</th></tr></thead><tbody>{leadSources.map((item) => <tr key={item.source} className="border-b border-slate-100"><td className="py-3 font-medium">{item.source}</td><td>{item.leads}</td><td>{item.converted}</td><td>{Number(item.conversionRate).toFixed(1)}%</td></tr>)}</tbody></table>
+            {!leadSources.length && <p className="py-5 text-sm text-slate-500">No lead source data available.</p>}
+          </div>
+        </section>
+      </div>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+        <div><h2 className="text-lg font-semibold">Scheduled PDF / Excel reports</h2><p className="mt-1 text-sm text-slate-500">Generate a live sales report and email it on a daily, weekly, or monthly schedule.</p></div>
+        <div className="mt-5 grid gap-3 md:grid-cols-4">
+          <label className="wide-field">Schedule name<input value={scheduleName} onChange={(event) => setScheduleName(event.target.value)} placeholder="Weekly sales report" /></label>
+          <label className="wide-field">Format<select value={scheduleFormat} onChange={(event) => setScheduleFormat(event.target.value as 'PDF' | 'XLSX')}><option value="PDF">PDF</option><option value="XLSX">Excel</option></select></label>
+          <label className="wide-field">Frequency<select value={scheduleFrequency} onChange={(event) => setScheduleFrequency(event.target.value as 'DAILY' | 'WEEKLY' | 'MONTHLY')}><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option></select></label>
+          <label className="wide-field">Recipients<input value={scheduleRecipients} onChange={(event) => setScheduleRecipients(event.target.value)} placeholder="sales@example.com,manager@example.com" /></label>
+        </div>
+        <button type="button" className="button-primary mt-4" disabled={!scheduleName || !scheduleRecipients || createSchedule.isPending} onClick={() => createSchedule.mutate()}>{createSchedule.isPending ? 'Creating...' : 'Create schedule'}</button>
+        <div className="mt-6 overflow-x-auto">
+          <table className="w-full text-left text-sm"><thead><tr className="border-b text-xs uppercase text-slate-400"><th className="pb-2">Name</th><th>Format</th><th>Frequency</th><th>Recipients</th><th>Next run</th><th>Last status</th><th>Actions</th></tr></thead><tbody>{schedulesQuery.data?.map((schedule) => <tr key={schedule.id} className="border-b border-slate-100"><td className="py-3 font-medium">{schedule.name}</td><td>{schedule.format}</td><td>{schedule.frequency}</td><td className="max-w-52 truncate">{schedule.recipients}</td><td>{new Date(schedule.nextRunAt).toLocaleString()}</td><td><span className={schedule.lastStatus === 'SUCCESS' ? 'text-emerald-600' : schedule.lastStatus === 'FAILED' ? 'text-rose-600' : 'text-slate-500'}>{schedule.lastStatus ?? 'Pending'}</span></td><td><div className="flex gap-2"><button type="button" className="button-secondary" disabled={runSchedule.isPending} onClick={() => runSchedule.mutate(schedule.id)}>Run now</button><button type="button" className="button-secondary" onClick={() => toggleSchedule.mutate({ id: schedule.id, enabled: !schedule.enabled })}>{schedule.enabled ? 'Pause' : 'Resume'}</button><button type="button" className="button-secondary" onClick={() => removeSchedule.mutate(schedule.id)}>Delete</button></div></td></tr>)}</tbody></table>
+          {!schedulesQuery.data?.length && <p className="py-5 text-sm text-slate-500">No report schedules created yet.</p>}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+        <h2 className="text-lg font-semibold">Representative performance</h2>
+        <p className="mt-1 text-sm text-slate-500">Deal activity, wins, losses, and open pipeline by owner.</p>
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full text-left text-sm"><thead><tr className="border-b text-xs uppercase text-slate-400"><th className="pb-2">Representative</th><th>Deals</th><th>Won</th><th>Lost</th><th>Won value</th><th>Pipeline</th></tr></thead><tbody>{representatives.map((item) => <tr key={item.owner} className="border-b border-slate-100"><td className="py-3 font-medium">{item.owner}</td><td>{item.deals}</td><td>{item.won}</td><td>{item.lost}</td><td>{money(Number(item.wonValue))}</td><td>{money(Number(item.pipelineValue))}</td></tr>)}</tbody></table>
+          {!representatives.length && <p className="py-5 text-sm text-slate-500">No representative data available.</p>}
+        </div>
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+          <h2 className="text-lg font-semibold">Pipeline aging</h2>
+          <p className="mt-1 text-sm text-slate-500">Open deals grouped by age.</p>
+          <div className="mt-5 h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={pipelineAging}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="bucket" />
+                <YAxis allowDecimals={false} />
+                <Tooltip formatter={(value, name) => name === 'value' ? money(Number(value)) : value} />
+                <Bar dataKey="count" name="Open deals" fill="#d99545" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+          <h2 className="text-lg font-semibold">Monthly goal tracking</h2>
+          <p className="mt-1 text-sm text-slate-500">{period.year} / {period.month} · Set targets and compare live actuals.</p>
+          {goalQuery.isLoading ? <p className="mt-5 text-sm text-slate-500">Loading goal...</p> : goalQuery.error ? <p className="mt-5 text-sm text-rose-600">Unable to load sales goal.</p> : <>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <label className="wide-field">Revenue target<input type="number" min="0" value={goalTargets.revenueTarget} onChange={(event) => setGoalTargets((current) => ({ ...current, revenueTarget: Number(event.target.value) }))} /></label>
+              <label className="wide-field">Leads target<input type="number" min="0" value={goalTargets.leadsTarget} onChange={(event) => setGoalTargets((current) => ({ ...current, leadsTarget: Number(event.target.value) }))} /></label>
+              <label className="wide-field">Won deals target<input type="number" min="0" value={goalTargets.dealsTarget} onChange={(event) => setGoalTargets((current) => ({ ...current, dealsTarget: Number(event.target.value) }))} /></label>
+            </div>
+            <button type="button" className="button-primary mt-4" disabled={saveGoal.isPending} onClick={() => saveGoal.mutate()}>{saveGoal.isPending ? 'Saving...' : 'Save goal'}</button>
+            {goal && <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              {[['Revenue', goal.actualRevenue, goal.revenueTarget, goal.revenueProgress, money], ['Leads', goal.actualLeads, goal.leadsTarget, goal.leadsProgress, String], ['Won deals', goal.actualDeals, goal.dealsTarget, goal.dealsProgress, String]].map(([label, actual, target, progress, formatter]) => <div key={String(label)} className="rounded-xl border border-slate-200 p-4"><div className="text-sm font-semibold">{String(label)}</div><div className="mt-2 text-lg">{typeof formatter === 'function' ? formatter(Number(actual)) : String(actual)} / {String(target)}</div><div className="mt-3 h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-brand-700" style={{ width: `${Math.min(100, Number(progress))}%` }} /></div><div className="mt-1 text-xs text-slate-500">{Number(progress).toFixed(1)}%</div></div>)}
+            </div>}
+          </>}
+        </section>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">

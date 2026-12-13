@@ -1,0 +1,417 @@
+.crm-tour-overlay {
+  --tour-start: #2f7c70;
+  --tour-end: #1e5d58;
+  --tour-text: #fff;
+  --tour-muted: rgba(255, 255, 255, .84);
+  --tour-track: rgba(255, 255, 255, .2);
+  --tour-icon-bg: rgba(255, 255, 255, .12);
+  --tour-icon-border: rgba(255, 255, 255, .24);
+  --tour-arrow: #1e5d58;
+  --tour-focus: #a8e1d1;
+  --tour-action-hover: rgba(255, 255, 255, .14);
+  --tour-next-bg: #fff;
+  --tour-next-text: #1e5d58;
+  --tour-next-hover: #eaf5f1;
+  --tour-shadow: rgba(14, 54, 48, .3);
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+}
+
+.crm-tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.crm-tour-intro-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: rgba(10, 12, 24, .76);
+  pointer-events: auto;
+}
+
+.crm-tour-intro {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  gap: 20px;
+  overflow-y: auto;
+  padding: 26px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 20px;
+  color: var(--tour-text);
+  background: linear-gradient(140deg, var(--tour-start), var(--tour-end));
+  box-shadow: 0 20px 55px var(--tour-shadow);
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+}
+
+.crm-tour-intro-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.crm-tour-intro-heading .crm-tour-icon {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+}
+
+.crm-tour-intro-heading h2 {
+  margin: 0;
+  color: var(--tour-text);
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+
+.crm-tour-intro-heading p {
+  margin: 7px 0 0;
+  color: var(--tour-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.crm-tour-intro-highlights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.crm-tour-intro-highlights article {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 13px 11px;
+  border: 1px solid var(--tour-icon-border);
+  border-radius: 12px;
+  color: var(--tour-text);
+  background: var(--tour-icon-bg);
+}
+
+.crm-tour-intro-highlights article > svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.crm-tour-intro-highlights h3 {
+  margin: 0;
+  color: var(--tour-text);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.crm-tour-intro-highlights p {
+  margin: 5px 0 0;
+  color: var(--tour-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.crm-tour-intro-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.crm-tour-spotlight {
+  position: fixed;
+  z-index: 1;
+  border: 2px solid var(--tour-focus);
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: 0 0 0 100vmax rgba(10, 12, 24, .76);
+  pointer-events: none;
+  transition: top 180ms ease, left 180ms ease, width 180ms ease, height 180ms ease;
+}
+
+.crm-tour-callout {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: min(360px, calc(100vw - 32px));
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 17px;
+  color: var(--tour-text);
+  background: linear-gradient(140deg, var(--tour-start), var(--tour-end));
+  box-shadow: 0 20px 55px var(--tour-shadow);
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  transition: top 180ms ease, left 180ms ease;
+}
+
+.crm-tour-arrow {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.crm-tour-callout.is-right .crm-tour-arrow {
+  left: -10px;
+  border-top: 10px solid transparent;
+  border-right: 10px solid var(--tour-arrow);
+  border-bottom: 10px solid transparent;
+  transform: translateY(-50%);
+}
+
+.crm-tour-callout.is-left .crm-tour-arrow {
+  right: -10px;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-left: 10px solid var(--tour-arrow);
+  transform: translateY(-50%);
+}
+
+.crm-tour-callout.is-bottom .crm-tour-arrow {
+  top: -10px;
+  border-right: 10px solid transparent;
+  border-bottom: 10px solid var(--tour-arrow);
+  border-left: 10px solid transparent;
+  transform: translateX(-50%);
+}
+
+.crm-tour-callout.is-top .crm-tour-arrow {
+  bottom: -10px;
+  border-top: 10px solid var(--tour-arrow);
+  border-right: 10px solid transparent;
+  border-left: 10px solid transparent;
+  transform: translateX(-50%);
+}
+
+.crm-tour-step-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--tour-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+
+.crm-tour-step-meta span:last-child {
+  flex: 0 0 auto;
+  letter-spacing: .02em;
+}
+
+.crm-tour-progress {
+  height: 4px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--tour-track);
+}
+
+.crm-tour-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tour-text);
+  transition: width 180ms ease;
+}
+
+.crm-tour-message {
+  margin-top: 17px;
+}
+
+.crm-tour-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  margin-bottom: 10px;
+  border: 1px solid var(--tour-icon-border);
+  border-radius: 10px;
+  color: var(--tour-text);
+  background: var(--tour-icon-bg);
+}
+
+.crm-tour-message h2 {
+  margin: 0;
+  color: var(--tour-text);
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.crm-tour-message p {
+  margin: 6px 0 0;
+  color: var(--tour-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.crm-tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 17px;
+}
+
+.crm-tour-navigation {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.crm-tour-skip,
+.crm-tour-back,
+.crm-tour-next {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--tour-text);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms ease, opacity 140ms ease;
+}
+
+.crm-tour-skip:hover,
+.crm-tour-back:not(:disabled):hover {
+  background: var(--tour-action-hover);
+}
+
+.crm-tour-back {
+  border-color: rgba(255, 255, 255, .34);
+}
+
+.crm-tour-back:disabled {
+  cursor: default;
+  opacity: .48;
+}
+
+.crm-tour-next {
+  min-width: 77px;
+  border-color: var(--tour-next-bg);
+  color: var(--tour-next-text);
+  background: var(--tour-next-bg);
+}
+
+.crm-tour-next:hover {
+  background: var(--tour-next-hover);
+  transform: translateY(-1px);
+}
+
+.crm-tour-skip:focus-visible,
+.crm-tour-back:focus-visible,
+.crm-tour-next:focus-visible {
+  outline: 3px solid var(--tour-focus);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .crm-tour-intro-highlights {
+    grid-template-columns: 1fr;
+  }
+}
+
+html[data-theme='black'] .crm-tour-overlay {
+  --tour-start: #57b09d;
+  --tour-end: #348a79;
+  --tour-text: #0b0c0e;
+  --tour-muted: rgba(11, 12, 14, .82);
+  --tour-track: rgba(11, 12, 14, .16);
+  --tour-icon-bg: rgba(11, 12, 14, .1);
+  --tour-icon-border: rgba(11, 12, 14, .2);
+  --tour-arrow: #348a79;
+  --tour-focus: #9de0cf;
+  --tour-action-hover: rgba(11, 12, 14, .12);
+  --tour-next-bg: #0b0c0e;
+  --tour-next-text: #78cdb9;
+  --tour-next-hover: #17191d;
+  --tour-shadow: rgba(0, 0, 0, .45);
+}
+
+@media (max-width: 480px) {
+  .crm-tour-intro {
+    gap: 16px;
+    padding: 19px;
+    border-radius: 16px;
+  }
+
+  .crm-tour-intro-heading h2 {
+    font-size: 19px;
+  }
+
+  .crm-tour-intro-highlights article {
+    padding: 11px;
+  }
+
+  .crm-tour-intro-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .crm-tour-intro-actions .crm-tour-next {
+    width: 100%;
+  }
+
+  .crm-tour-callout {
+    padding: 15px;
+    border-radius: 15px;
+  }
+
+  .crm-tour-message {
+    margin-top: 14px;
+  }
+
+  .crm-tour-message h2 {
+    font-size: 16px;
+  }
+
+  .crm-tour-actions {
+    gap: 4px;
+    margin-top: 14px;
+  }
+
+  .crm-tour-navigation {
+    gap: 5px;
+  }
+
+  .crm-tour-skip,
+  .crm-tour-back,
+  .crm-tour-next {
+    min-height: 35px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .crm-tour-next {
+    min-width: 68px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-tour-spotlight,
+  .crm-tour-callout,
+  .crm-tour-progress > span,
+  .crm-tour-skip,
+  .crm-tour-back,
+  .crm-tour-next {
+    transition: none;
+  }
+}

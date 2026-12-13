@@ -17,4 +17,6 @@ public class AuthResponse {
     private String tokenType;
     private String email;
     private String role;
+    private boolean newUser;
+    private boolean mfaRequired;
 }

@@ -1,0 +1,45 @@
+.settings-card .settings-bottom-actions {
+  flex-wrap: wrap;
+}
+
+.settings-sign-out {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #b25858;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.settings-sign-out:hover {
+  border-color: #f0d7d7;
+  background: #fff4f4;
+}
+
+html[data-theme='black'] .settings-sign-out {
+  color: #e6a3a3;
+}
+
+html[data-theme='black'] .settings-sign-out:hover {
+  border-color: #654242;
+  background: #352525;
+}
+
+@media (max-width: 560px) {
+  .settings-card .settings-bottom-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-sign-out {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}

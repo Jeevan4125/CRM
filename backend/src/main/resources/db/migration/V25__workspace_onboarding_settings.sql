@@ -1,0 +1,7 @@
+ALTER TABLE workspaces
+    ADD COLUMN employee_count VARCHAR(30) NOT NULL DEFAULT '1-10',
+    ADD COLUMN time_zone VARCHAR(100) NOT NULL DEFAULT 'Asia/Kolkata',
+    ADD COLUMN language VARCHAR(20) NOT NULL DEFAULT 'en-US',
+    ADD COLUMN currency_locale VARCHAR(20) NOT NULL DEFAULT 'en-IN',
+    ADD COLUMN onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN sample_data_loaded BOOLEAN NOT NULL DEFAULT FALSE;

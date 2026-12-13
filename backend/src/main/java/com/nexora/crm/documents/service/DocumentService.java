@@ -143,6 +143,27 @@ public class DocumentService {
         documentRepository.delete(document);
     }
 
+    @Transactional
+    public void permanentlyDeleteWorkspaceDocuments(String organizationName) {
+        List<Document> documents = documentRepository.findAllByOrganizationName(organizationName);
+        Path root = rootPath();
+        List<Path> paths = documents.stream()
+                .map(document -> root.resolve(document.getStorageKey()).normalize())
+                .toList();
+        for (Path path : paths) {
+            if (!path.getParent().equals(root)) throw new IllegalArgumentException("Invalid storage path");
+        }
+        for (Path path : paths) {
+            try {
+                Files.deleteIfExists(path);
+            } catch (IOException error) {
+                throw new IllegalStateException("Unable to remove workspace document files", error);
+            }
+        }
+        documentRepository.deleteAll(documents);
+        documentRepository.flush();
+    }
+
     @Transactional(readOnly = true)
     public Resource download(String username, UUID id) {
         Document document = accessible(id, username);

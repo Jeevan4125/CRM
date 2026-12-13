@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
+        brand: { 
           50: '#f4f7fb',
           100: '#eaf0f8',
           200: '#d3dfee',

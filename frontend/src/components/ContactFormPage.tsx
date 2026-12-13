@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
-import { ArrowLeft, Check, ChevronDown, Save, Trash2, UserRound } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Save, Trash2, UserRound } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createModuleRecord, fetchModulePage } from '../lib/crmApi';
 import { SuccessToast } from './SuccessToast';
 import { City, Country, State } from 'country-state-city';
+import { FieldLabel } from './FieldLabel';
 
 type ContactForm = Record<string, string>;
 
@@ -96,36 +97,41 @@ export function ContactFormPage() {
   }
 
   return (
-    <div className="form-page">
+    <div className="form-page create-form-page">
       <div className="form-page-header">
         <div>
           <button type="button" className="back-button" onClick={() => navigate('/crm/contacts')}><ArrowLeft size={17} /> Contacts</button>
-          <p className="form-eyebrow">CRM / Contacts</p>
           <h1>Create Contact</h1>
           <p>Capture the person, company relationship, and communication details in one record.</p>
         </div>
-        <div className="form-header-actions"><button type="button" className="button-secondary" onClick={() => navigate('/crm/contacts')}>Cancel</button><button type="button" className="button-primary" disabled={createMutation.isPending} onClick={() => saveContact()}><Save size={16} /> {createMutation.isPending ? 'Saving...' : 'Save contact'}</button></div>
       </div>
 
       <form className="form-layout" onSubmit={saveContact}>
         <main className="form-card">
-          <section className="form-section lead-identity"><div className="lead-avatar"><UserRound size={27} /></div><div><h2>Contact Information</h2><p>Create a complete contact profile for your team.</p></div></section>
-          <section className="form-section"><SectionTitle number="01" title="Contact details" /><div className="field-grid">{contactFields.slice(0, 14).map(([key, label, type]) => <Field key={key} label={label} value={form[key] ?? ''} type={type} onChange={(value) => setValue(key, value)} />)}<label className="wide-field">Company search<input value={companySearch} onChange={(event) => setCompanySearch(event.target.value)} placeholder="Search companies" /></label><label className="wide-field">Company<select value={form.companyId ?? ''} onChange={(event) => setValue('companyId', event.target.value)}><option value="">No company</option>{(companiesQuery.data?.data ?? []).map((company) => <option key={String(company.id)} value={String(company.id)}>{String(company.name ?? company.id)}</option>)}</select></label><SelectField label="Lead Source" value={form.leadSource} options={options.leadSource} onChange={(value) => setValue('leadSource', value)} /><label className="checkbox-field"><input type="checkbox" checked={emailOptOut} onChange={(event) => setEmailOptOut(event.target.checked)} /><span><b>Email Opt Out</b><small>Do not send marketing messages to this contact</small></span></label></div></section>
-          <section className="form-section"><SectionTitle number="02" title="Communication and reporting" /><div className="field-grid">{contactFields.slice(14).map(([key, label, type]) => <Field key={key} label={label} value={form[key] ?? ''} type={type} onChange={(value) => setValue(key, value)} />)}<Field label="Reporting To" value={form.reportingTo ?? ''} onChange={(value) => setValue('reportingTo', value)} /></div></section>
-          <section className="form-section"><SectionTitle number="03" title="Address information" /><div className="address-heading"><h3>Mailing Address</h3><label><input type="checkbox" checked={copyAddress} onChange={(event) => setCopyAddress(event.target.checked)} /> Copy Address</label></div><div className="field-grid"><AddressFields prefix="mailing" form={form} setValue={setAddressValue} selectOptions={options} /></div><div className="address-heading other-address"><h3>Other Address</h3><button type="button" className="clear-button" onClick={() => ['otherCountry', 'otherBuilding', 'otherCity', 'otherState', 'otherZip', 'otherCoordinates'].forEach((key) => setValue(key, ''))}><Trash2 size={14} /> Clear All</button></div><div className="field-grid"><AddressFields prefix="other" form={form} setValue={setAddressValue} selectOptions={options} /></div></section>
-          <section className="form-section"><SectionTitle number="04" title="Description information" /><label className="wide-field">Description<textarea rows={6} value={form.description ?? ''} onChange={(event) => setValue('description', event.target.value)} placeholder="Add context, relationship notes, and next steps..." /></label></section>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <section className="form-section contact-image-section"><h2>Contact Image</h2><div className="contact-image-placeholder"><UserRound size={30} /></div></section>
+          <section className="form-section"><SectionTitle number="01" title="Contact Information" /><div className="field-grid">{contactFields.slice(0, 14).map(([key, label, type]) => <Field key={key} label={label} value={form[key] ?? ''} type={type} marked={key === 'lastName'} onChange={(value) => setValue(key, value)} />)}<label className="wide-field"><FieldLabel>Company search</FieldLabel><input value={companySearch} onChange={(event) => setCompanySearch(event.target.value)} placeholder="Search companies" /></label><label className="wide-field"><FieldLabel>Company</FieldLabel><select value={form.companyId ?? ''} onChange={(event) => setValue('companyId', event.target.value)}><option value="">No company</option>{(companiesQuery.data?.data ?? []).map((company) => <option key={String(company.id)} value={String(company.id)}>{String(company.name ?? company.id)}</option>)}</select></label><SelectField label="Lead Source" value={form.leadSource} options={options.leadSource} onChange={(value) => setValue('leadSource', value)} /><label className="checkbox-field"><input type="checkbox" checked={emailOptOut} onChange={(event) => setEmailOptOut(event.target.checked)} /><span><b>Email Opt Out</b><small>Do not send marketing messages to this contact</small></span></label></div></section>
+          <section className="form-section"><SectionTitle number="02" title="Communication and Reporting" /><div className="field-grid">{contactFields.slice(14).map(([key, label, type]) => <Field key={key} label={label} value={form[key] ?? ''} type={type} onChange={(value) => setValue(key, value)} />)}<Field label="Reporting To" value={form.reportingTo ?? ''} onChange={(value) => setValue('reportingTo', value)} /></div></section>
+          <section className="form-section">
+            <SectionTitle number="03" title="Address Information" />
+            <div className="address-copy-row"><label><input type="checkbox" checked={copyAddress} onChange={(event) => setCopyAddress(event.target.checked)} /> Copy Mailing Address to Other Address</label></div>
+            <div className="address-panels">
+              <fieldset className="address-panel"><legend>Mailing Address</legend><div className="address-field-grid"><AddressFields prefix="mailing" form={form} setValue={setAddressValue} selectOptions={options} /></div><button type="button" className="clear-button" onClick={() => ['Country', 'Building', 'City', 'State', 'Zip', 'Coordinates'].forEach((key) => setAddressValue('mailing', key, ''))}><Trash2 size={14} /> Clear All</button></fieldset>
+              <fieldset className="address-panel"><legend>Other Address</legend><div className="address-field-grid"><AddressFields prefix="other" form={form} setValue={setAddressValue} selectOptions={options} /></div><button type="button" className="clear-button" onClick={() => ['Country', 'Building', 'City', 'State', 'Zip', 'Coordinates'].forEach((key) => setAddressValue('other', key, ''))}><Trash2 size={14} /> Clear All</button></fieldset>
+            </div>
+          </section>
+          <section className="form-section"><SectionTitle number="04" title="Description" /><label className="wide-field"><FieldLabel>Description</FieldLabel><textarea rows={4} value={form.description ?? ''} onChange={(event) => setValue('description', event.target.value)} placeholder="Add context, relationship notes, and next steps..." /></label></section>
         </main>
-        <aside className="form-aside"><div className="aside-card"><span className="aside-icon"><Check size={17} /></span><h3>Contact details</h3><p>Keep contact details consistent across your workspace.</p></div><div className="aside-card muted"><h3>Contact checklist</h3><p>Link the contact to an account, add a direct phone number, and include useful context.</p><div className="checklist-item"><Check size={14} /> Account relationship</div><div className="checklist-item"><Check size={14} /> Communication details</div></div><button type="button" className="clear-button" onClick={clearAll}><Trash2 size={15} /> Clear all fields</button>{error && <p className="form-error">{error}</p>}</aside>
       </form>
-      <div className="form-bottom-actions"><button type="button" className="button-secondary" onClick={() => navigate('/crm/contacts')}>Cancel</button><button type="button" className="button-primary" onClick={() => saveContact()}><Save size={16} /> Save contact</button></div>
+      <div className="form-footer-actions"><button type="button" className="button-secondary" onClick={() => navigate('/crm/contacts')}>Cancel</button><button type="button" className="button-secondary" onClick={clearAll}>Clear all</button><button type="button" className="button-primary" disabled={createMutation.isPending} onClick={() => saveContact()}><Save size={16} /> {createMutation.isPending ? 'Saving...' : 'Save contact'}</button></div>
       {saved && <SuccessToast message="Contact saved successfully. You can continue editing this form." onClose={() => setSaved(false)} />}
     </div>
   );
 }
 
 function SectionTitle({ number, title }: { number: string; title: string }) { return <div className="section-title"><span>{number}</span><h2>{title}</h2></div>; }
-function Field({ label, value, type = 'text', onChange }: { label: string; value: string; type?: string; onChange: (value: string) => void }) { return <label className="wide-field">{label}<input type={type} value={value} onChange={(event) => onChange(event.target.value)} /></label>; }
-function SelectField({ label, value, options, onChange }: { label: string; value: string; options: readonly string[]; onChange: (value: string) => void }) { return <label className="wide-field">{label}<span className="select-wrap"><select value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option}>{option}</option>)}</select><ChevronDown size={15} /></span></label>; }
+function Field({ label, value, type = 'text', marked = false, onChange }: { label: string; value: string; type?: string; marked?: boolean; onChange: (value: string) => void }) { return <label className="wide-field"><FieldLabel marked={marked}>{label}</FieldLabel><input type={type} value={value} onChange={(event) => onChange(event.target.value)} /></label>; }
+function SelectField({ label, value, options, onChange }: { label: string; value: string; options: readonly string[]; onChange: (value: string) => void }) { return <label className="wide-field"><FieldLabel>{label}</FieldLabel><span className="select-wrap"><select value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option}>{option}</option>)}</select><ChevronDown size={15} /></span></label>; }
 function AddressFields({ prefix, form, setValue, selectOptions }: { prefix: string; form: ContactForm; setValue: (prefix: string, key: string, value: string) => void; selectOptions: typeof options }) {
   const country = form[`${prefix}Country`] ?? '-None-';
   const countryRecord = Country.getAllCountries().find((item) => item.name === country);

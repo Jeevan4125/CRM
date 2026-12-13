@@ -7,4 +7,5 @@ import java.util.*;
 
 public interface EmailMessageRepository extends JpaRepository<EmailMessage, UUID> {
     Page<EmailMessage> findByOrganizationNameOrderByCreatedAtDesc(String organizationName, Pageable pageable);
+    Optional<EmailMessage> findByTrackingId(UUID trackingId);
 }

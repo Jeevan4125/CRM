@@ -4,6 +4,7 @@ import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { deleteModuleRecord, fetchModuleRecord } from '../lib/crmApi';
 import { ConfirmDialog } from './ConfirmDialog';
+import { CollaborationPanel } from './CollaborationPanel';
 
 function titleFor(module: string) {
   return module.replace(/[-_]/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase());
@@ -47,6 +48,7 @@ export function GenericRecordDetailPage() {
     <div><p className="form-eyebrow">CRM / {title}</p><h1 className="text-3xl font-semibold">{name}</h1><p className="text-sm text-slate-500">Record details from the current workspace.</p></div>
     {deleteMutation.error && <p className="form-error">{deleteMutation.error instanceof Error ? deleteMutation.error.message : `Unable to delete ${title.toLowerCase()}.`}</p>}
     <section className="form-card p-6"><div className="grid gap-4 md:grid-cols-2">{fields.map(([key, value]) => <div key={key} className="border-b border-slate-100 pb-3"><dt className="text-xs uppercase tracking-wide text-slate-500">{key.replace(/([A-Z])/g, ' $1')}</dt><dd className="mt-1 text-sm text-slate-900">{value == null || value === '' ? 'Not provided' : String(value)}</dd></div>)}</div></section>
+    <CollaborationPanel entityType={module} entityId={id} />
     {confirmDelete && <ConfirmDialog title={`Delete ${title.toLowerCase()}?`} message="This record will be permanently deleted from the CRM." confirmLabel={`Delete ${title.toLowerCase()}`} pending={deleteMutation.isPending} onCancel={() => setConfirmDelete(false)} onConfirm={() => deleteMutation.mutate()} />}
   </div>;
 }

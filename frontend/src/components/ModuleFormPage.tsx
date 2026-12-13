@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type { Column } from './DataTable';
 import { createModuleRecord } from '../lib/crmApi';
 import { SuccessToast } from './SuccessToast';
+import { FieldLabel } from './FieldLabel';
 
 type ModuleFormPageProps = {
   module: string;
@@ -86,7 +87,7 @@ export function ModuleFormPage({ module, title, columns }: ModuleFormPageProps) 
   }
 
   return (
-    <div className="form-page">
+    <div className="form-page create-form-page">
       <div className="form-page-header">
         <div>
           <button type="button" className="back-button" onClick={() => navigate(-1)}><ArrowLeft size={17} /> Back to {title}</button>
@@ -94,14 +95,11 @@ export function ModuleFormPage({ module, title, columns }: ModuleFormPageProps) 
           <h1>Create {singularTitle}</h1>
           <p>Enter the details below to add a new {singularTitle.toLowerCase()} to your workspace.</p>
         </div>
-        <div className="form-header-actions">
-          <button type="button" className="button-secondary" onClick={() => navigate(-1)}>Cancel</button>
-          <button type="submit" form="module-create-form" className="button-primary" disabled={createMutation.isPending}><Save size={16} /> {createMutation.isPending ? 'Saving...' : `Save ${singularTitle.toLowerCase()}`}</button>
-        </div>
       </div>
 
       <form id="module-create-form" onSubmit={save} className="form-layout">
         <main className="form-card">
+          {error && <p className="form-error" role="alert">{error}</p>}
           <section className="form-section lead-identity">
             <div className="lead-avatar"><Check size={25} /></div>
             <div><h2>{singularTitle} Information</h2><p>Keep this record complete so your team can act on it.</p></div>
@@ -112,21 +110,21 @@ export function ModuleFormPage({ module, title, columns }: ModuleFormPageProps) 
             <div className="field-grid">
               {fields.map((column) => {
                 const key = String(column.key);
-                return <label className="wide-field" key={key}>{column.label}<input required={key === 'name' || key === 'title' || key === 'subject'} type={inputType(key)} value={form[key] ?? ''} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} /></label>;
+                const required = key === 'name' || key === 'title' || key === 'subject';
+                return <label className="wide-field" key={key}><FieldLabel marked={required}>{column.label}</FieldLabel><input required={required} type={inputType(key)} value={form[key] ?? ''} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} /></label>;
               })}
             </div>
           </section>
           <section className="form-section">
             <div className="section-title"><span>02</span><h2>Additional information</h2></div>
-            <label className="wide-field">Description<textarea rows={6} value={form.description ?? ''} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} placeholder={`Add notes about this ${singularTitle.toLowerCase()}...`} /></label>
+            <label className="wide-field"><FieldLabel>Description</FieldLabel><textarea rows={4} value={form.description ?? ''} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} placeholder={`Add notes about this ${singularTitle.toLowerCase()}...`} /></label>
           </section>
         </main>
-        <aside className="form-aside">
-          <div className="aside-card"><span className="aside-icon"><Check size={17} /></span><h3>Standard form</h3><p>This record will be created in the {title.toLowerCase()} module and available to your team immediately.</p></div><div className="aside-card muted"><h3>Record checklist</h3><p>Complete the key fields, add useful context, then save. You can update this record later.</p><div className="checklist-item"><Check size={14} /> Data stays in your workspace</div><div className="checklist-item"><Check size={14} /> Full edit history starts here</div></div>
-          {error && <p className="form-error">{error}</p>}
-        </aside>
       </form>
-      <div className="form-bottom-actions"><button type="button" className="button-secondary" onClick={() => navigate(-1)}>Cancel</button><button type="submit" form="module-create-form" className="button-primary"><Save size={16} /> Save {singularTitle.toLowerCase()}</button></div>
+      <div className="form-footer-actions">
+        <button type="button" className="button-secondary" onClick={() => navigate(-1)}>Cancel</button>
+        <button type="submit" form="module-create-form" className="button-primary" disabled={createMutation.isPending}><Save size={16} /> {createMutation.isPending ? 'Saving...' : `Save ${singularTitle.toLowerCase()}`}</button>
+      </div>
       {saved && <SuccessToast message={`${singularTitle} saved successfully. You can continue editing this form.`} onClose={() => setSaved(false)} />}
     </div>
   );

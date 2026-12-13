@@ -3,6 +3,7 @@ package com.nexora.crm.dashboard.controller;
 import com.nexora.crm.common.dto.ApiResponse;
 import com.nexora.crm.auth.repository.UserRepository;
 import com.nexora.crm.modules.repository.CrmRecordRepository;
+import com.nexora.crm.dashboard.service.SalesGoalService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import java.security.Principal;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 import java.time.Year;
+import java.time.YearMonth;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
@@ -24,9 +26,10 @@ public class DashboardController {
 
     private final CrmRecordRepository recordRepository;
     private final UserRepository userRepository;
+    private final SalesGoalService salesGoalService;
 
     @GetMapping("/dashboard")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@rbacService.hasDashboardPermission()")
     public ApiResponse<Map<String, Object>> dashboard(Principal principal,
                                                        @RequestParam(defaultValue = "0") int year,
                                                        @RequestParam(defaultValue = "0") int month) {
@@ -85,11 +88,62 @@ public class DashboardController {
         metrics.put("focusItems", recordRepository.focusTasks(organizationName).stream()
             .map(row -> Map.of("title", String.valueOf(row[0]), "dueDate", String.valueOf(row[1]), "priority", String.valueOf(row[2]), "status", String.valueOf(row[3])))
             .toList());
+        metrics.put("salesIntelligence", salesIntelligence(organizationName, principal.getName()));
         return ApiResponse.<Map<String, Object>>builder()
                 .success(true)
                 .message("Dashboard summary retrieved")
                 .data(metrics)
                 .build();
+    }
+
+    private Map<String, Object> salesIntelligence(String organizationName, String email) {
+        Map<String, Object> intelligence = new LinkedHashMap<>();
+        intelligence.put("forecast", recordRepository.salesForecastSummary(organizationName).stream()
+                .findFirst()
+                .map(row -> Map.of(
+                        "openPipeline", row[0],
+                        "weightedForecast", row[1],
+                        "averageProbability", row[2]
+                ))
+                .orElse(Map.of("openPipeline", 0, "weightedForecast", 0, "averageProbability", 0)));
+        intelligence.put("monthlyForecast", recordRepository.monthlySalesForecast(organizationName).stream()
+                .map(row -> Map.of("month", String.valueOf(row[0]), "openAmount", row[1], "weightedForecast", row[2]))
+                .toList());
+        intelligence.put("winLoss", recordRepository.winLossSummary(organizationName).stream()
+                .map(row -> Map.of("outcome", String.valueOf(row[0]), "count", ((Number) row[1]).longValue(), "value", row[2]))
+                .toList());
+        intelligence.put("leadSourceConversion", recordRepository.leadSourceConversion(organizationName).stream()
+                .map(row -> {
+                    long leads = ((Number) row[1]).longValue();
+                    long converted = ((Number) row[2]).longValue();
+                    return Map.of(
+                            "source", String.valueOf(row[0]),
+                            "leads", leads,
+                            "converted", converted,
+                            "conversionRate", leads == 0 ? 0 : converted * 100.0 / leads
+                    );
+                })
+                .toList());
+        intelligence.put("representativePerformance", recordRepository.representativePerformance(organizationName).stream()
+                .map(row -> Map.of(
+                        "owner", String.valueOf(row[0]),
+                        "deals", ((Number) row[1]).longValue(),
+                        "won", ((Number) row[2]).longValue(),
+                        "lost", ((Number) row[3]).longValue(),
+                        "wonValue", row[4],
+                        "pipelineValue", row[5]
+                ))
+                .toList());
+        intelligence.put("pipelineAging", recordRepository.pipelineAging(organizationName).stream()
+                .map(row -> Map.of(
+                        "bucket", String.valueOf(row[0]),
+                        "count", ((Number) row[1]).longValue(),
+                        "value", row[2]
+                ))
+                .toList());
+        YearMonth current = YearMonth.now();
+        intelligence.put("goalTracking", salesGoalService.tracking(email, current.getYear(), current.getMonthValue()));
+        return intelligence;
     }
 
     private long countByStatus(String module, String organizationName, String status) {

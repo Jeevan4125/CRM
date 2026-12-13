@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, ChevronDown, Save } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { createModuleRecord, fetchCompanyContacts, fetchModulePage } from '../lib/crmApi';
+import { FieldLabel } from './FieldLabel';
 
 const stages = ['NEW', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'];
 const statuses = ['OPEN', 'WON', 'LOST'];
@@ -56,7 +57,7 @@ export function DealFormPage() {
     }
   }
 
-  return <div className="form-page">
+  return <div className="form-page create-form-page">
     <div className="form-page-header">
       <div>
         <button type="button" className="back-button" onClick={() => navigate('/crm/deals')}><ArrowLeft size={17} /> Deals</button>
@@ -64,14 +65,11 @@ export function DealFormPage() {
         <h1>Create Deal</h1>
         <p>Create a sales opportunity from real CRM relationships.</p>
       </div>
-      <div className="form-header-actions">
-        <button type="button" className="button-secondary" onClick={() => navigate('/crm/deals')}>Cancel</button>
-        <button type="submit" form="deal-form" className="button-primary" disabled={mutation.isPending}><Save size={16} /> {mutation.isPending ? 'Saving...' : 'Save deal'}</button>
-      </div>
     </div>
 
     <form id="deal-form" className="form-layout" onSubmit={save}>
       <main className="form-card">
+        {error && <p className="form-error" role="alert">{error}</p>}
         <section className="form-section lead-identity"><div className="lead-avatar"><Check size={25} /></div><div><h2>Deal Information</h2><p>Capture the opportunity details and connect it to real CRM records.</p></div><div className="record-badge">New record</div></section>
         <section className="form-section"><SectionTitle number="01" title="Opportunity details" /><div className="field-grid">
           <Field label="Deal Name" value={form.name ?? ''} required onChange={(value) => setValue('name', value)} />
@@ -94,12 +92,14 @@ export function DealFormPage() {
         </div></section>
         <section className="form-section"><SectionTitle number="03" title="Description" /><label className="wide-field">Description<textarea rows={6} value={form.description ?? ''} onChange={(event) => setValue('description', event.target.value)} placeholder="Add context, objectives, and next steps..." /></label></section>
       </main>
-      <aside className="form-aside"><div className="aside-card"><span className="aside-icon"><Check size={17} /></span><h3>Deal checklist</h3><p>Complete the opportunity details, connect the customer records, then save.</p><div className="checklist-item"><Check size={14} /> Deal name and amount</div><div className="checklist-item"><Check size={14} /> Company relationship</div><div className="checklist-item"><Check size={14} /> Stage and probability</div></div>{error && <p className="form-error">{error}</p>}</aside>
     </form>
-    <div className="form-bottom-actions"><button type="button" className="button-secondary" onClick={() => navigate('/crm/deals')}>Cancel</button><button type="submit" form="deal-form" className="button-primary" disabled={mutation.isPending}><Save size={16} /> {mutation.isPending ? 'Saving...' : 'Save deal'}</button></div>
+    <div className="form-footer-actions">
+      <button type="button" className="button-secondary" onClick={() => navigate('/crm/deals')}>Cancel</button>
+      <button type="submit" form="deal-form" className="button-primary" disabled={mutation.isPending}><Save size={16} /> {mutation.isPending ? 'Saving...' : 'Save deal'}</button>
+    </div>
   </div>;
 }
 
 function SectionTitle({ number, title }: { number: string; title: string }) { return <div className="section-title"><span>{number}</span><h2>{title}</h2></div>; }
-function Field({ label, value, type = 'text', min, max, required = false, placeholder, onChange }: { label: string; value: string; type?: string; min?: string; max?: string; required?: boolean; placeholder?: string; onChange: (value: string) => void }) { return <label className="wide-field">{label}<input required={required} min={min} max={max} type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} /></label>; }
-function SelectField({ label, value, options, optionLabels = options, required = false, onChange }: { label: string; value: string; options: string[]; optionLabels?: string[]; required?: boolean; onChange: (value: string) => void }) { return <label className="wide-field">{label}<span className="select-wrap"><select required={required} value={value} onChange={(event) => onChange(event.target.value)}><option value="">Select {label.toLowerCase()}</option>{options.map((option, index) => <option key={option} value={option.includes('::') ? option.split('::')[0] : option}>{optionLabels[index]}</option>)}</select><ChevronDown size={15} /></span></label>; }
+function Field({ label, value, type = 'text', min, max, required = false, placeholder, onChange }: { label: string; value: string; type?: string; min?: string; max?: string; required?: boolean; placeholder?: string; onChange: (value: string) => void }) { return <label className="wide-field"><FieldLabel marked={required}>{label}</FieldLabel><input required={required} min={min} max={max} type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} /></label>; }
+function SelectField({ label, value, options, optionLabels = options, required = false, onChange }: { label: string; value: string; options: string[]; optionLabels?: string[]; required?: boolean; onChange: (value: string) => void }) { return <label className="wide-field"><FieldLabel marked={required}>{label}</FieldLabel><span className="select-wrap"><select required={required} value={value} onChange={(event) => onChange(event.target.value)}><option value="">Select {label.toLowerCase()}</option>{options.map((option, index) => <option key={option} value={option.includes('::') ? option.split('::')[0] : option}>{optionLabels[index]}</option>)}</select><ChevronDown size={15} /></span></label>; }

@@ -26,4 +26,10 @@ public class Permission {
 
     @Column(name = "description", length = 255)
     private String description;
+
+    @Column(name = "module", length = 80)
+    private String module;
+
+    @Column(name = "action", length = 40)
+    private String action;
 }

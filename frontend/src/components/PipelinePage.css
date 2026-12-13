@@ -1,0 +1,256 @@
+.pipeline-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pipeline-insight-card {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+  padding: 16px;
+  border: 1px solid #e1e8e4;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.pipeline-insight-card > span {
+  color: #64746d;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.pipeline-insight-card > strong {
+  overflow-wrap: anywhere;
+  color: #1d3129;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+.pipeline-insight-card > small {
+  color: #829089;
+  font-size: 11px;
+}
+
+.pipeline-page {
+  min-width: 0;
+}
+
+.pipeline-page-header {
+  gap: 16px;
+}
+
+.pipeline-active-value {
+  white-space: nowrap;
+}
+
+.pipeline-deal-open {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pipeline-deal-open strong {
+  line-height: 1.4;
+}
+
+.pipeline-deal-open > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.pipeline-touch-drag-handle {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .pipeline-insights-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-shell .app-main > .pipeline-page {
+    padding: 20px 16px 104px !important;
+  }
+
+  .pipeline-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .pipeline-page-header h1 {
+    font-size: clamp(26px, 7vw, 34px);
+    line-height: 1.15;
+  }
+
+  .pipeline-active-value {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #dfe9e4;
+    border-radius: 12px;
+    color: #43574f;
+    background: #fff;
+    white-space: normal;
+  }
+
+  .pipeline-scroll {
+    overflow: visible;
+  }
+
+  .pipeline-board {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .pipeline-stage {
+    width: 100%;
+  }
+
+  .pipeline-stage-header-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .pipeline-stage-header-card h2 {
+    font-size: 13px;
+  }
+
+  .pipeline-stage-header-card p {
+    flex: 0 0 auto;
+    text-align: right;
+  }
+
+  .pipeline-stage-lane {
+    min-height: 0;
+    padding: 10px;
+  }
+
+  .pipeline-stage-empty {
+    padding: 10px 4px;
+  }
+
+  .pipeline-deal-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+    padding: 12px;
+  }
+
+  .pipeline-deal-card.is-touch-dragging {
+    opacity: .58;
+    transform: scale(.99);
+  }
+
+  .pipeline-touch-drag-handle {
+    display: grid;
+    width: 36px;
+    min-height: 44px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid #dfe9e4;
+    border-radius: 9px;
+    color: #60736d;
+    background: #f5f8f6;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .pipeline-touch-drag-handle:active {
+    color: #1e5d58;
+    background: #e4f1ed;
+    cursor: grabbing;
+  }
+
+  .pipeline-stage.is-touch-drop-target .pipeline-stage-header-card {
+    border-color: #5a9a85;
+    background-color: #e8f5ef;
+    box-shadow: 0 0 0 2px rgba(47, 124, 112, .14);
+  }
+
+  .pipeline-stage.is-touch-drop-target .pipeline-stage-lane {
+    border-color: #5a9a85;
+    background-color: rgba(232, 245, 239, .7);
+  }
+
+  .pipeline-other-deals > div {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .pipeline-insights-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell .app-main > .pipeline-page {
+    padding: 18px 12px 104px !important;
+  }
+
+  .pipeline-stage-header-card {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .pipeline-stage-header-card p {
+    text-align: left;
+  }
+}
+
+html[data-theme='black'] .pipeline-insight-card {
+  border-color: #35413c;
+  background: #171d1b;
+}
+
+html[data-theme='black'] .pipeline-insight-card > span,
+html[data-theme='black'] .pipeline-insight-card > small {
+  color: #a7b5ae;
+}
+
+html[data-theme='black'] .pipeline-insight-card > strong {
+  color: #e8f0eb;
+}
+
+html[data-theme='black'] .pipeline-active-value {
+  border-color: #35413c;
+  color: #c2cec8;
+  background: #171d1b;
+}
+
+@media (max-width: 900px) {
+  html[data-theme='black'] .pipeline-stage-header-card,
+  html[data-theme='black'] .pipeline-deal-card {
+    border-color: #35413c;
+    background-color: #171d1b !important;
+  }
+
+  html[data-theme='black'] .pipeline-stage-lane {
+    border-color: #48554e;
+  }
+
+  html[data-theme='black'] .pipeline-touch-drag-handle {
+    border-color: #3b4641;
+    color: #c2cec8;
+    background: #222825;
+  }
+
+  html[data-theme='black'] .pipeline-stage.is-touch-drop-target .pipeline-stage-header-card {
+    border-color: #65a38e;
+    background-color: #203a32 !important;
+  }
+
+  html[data-theme='black'] .pipeline-stage.is-touch-drop-target .pipeline-stage-lane {
+    border-color: #65a38e;
+    background-color: rgba(32, 58, 50, .72);
+  }
+}

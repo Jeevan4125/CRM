@@ -2,6 +2,17 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
+## Google, Microsoft, and GitHub sign-in
+
+Email/password sign-in and registration continue to use the CRM backend. Social sign-in uses the selected Clerk application and requires both frontend and backend configuration:
+
+- Set `VITE_CLERK_PUBLISHABLE_KEY` in the frontend environment.
+- Set `CLERK_ENABLED=true`, `CLERK_SECRET_KEY`, `CLERK_ISSUER`, and `CLERK_JWKS_URL` in the backend environment. Keep the secret key server-side and out of source control.
+- In the Clerk Dashboard, enable Google, Microsoft, and GitHub for sign-up and sign-in, and allow the `/sso-callback` URL for each frontend origin (for local development, `http://localhost:5173/sso-callback`). The frontend forces Clerk sign-in and sign-up redirects through this callback so the CRM can finish creating its own session.
+- Set `CLERK_ALLOWED_PARTIES` to the exact frontend origins served by this CRM.
+
+The backend verifies Clerk session signatures and issuer, checks the authorized party, and accepts only verified primary emails. A verified social email links to the matching CRM account. A new social account gets a Free CRM workspace; existing CRM authenticator MFA remains required.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)

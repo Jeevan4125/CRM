@@ -1,0 +1,129 @@
+.global-search-backdrop {
+  background: rgba(15, 23, 42, .4);
+}
+
+.global-search-dialog {
+  border-color: #e2e8f0;
+  color: #1e293b;
+  background: #fff;
+  box-shadow: 0 20px 55px rgba(15, 23, 42, .2);
+}
+
+.global-search-header {
+  border-color: #e2e8f0;
+}
+
+.global-search-icon,
+.global-search-command {
+  flex: 0 0 auto;
+  color: #64748b;
+}
+
+.global-search-input {
+  min-width: 0;
+  color: #0f172a;
+  caret-color: #2f7c70;
+}
+
+.global-search-input::placeholder {
+  color: #64748b;
+}
+
+.global-search-close {
+  flex: 0 0 auto;
+  border-color: #e2e8f0;
+  color: #64748b;
+  background: #fff;
+}
+
+.global-search-close:hover {
+  color: #0f172a;
+  background: #f1f5f9;
+}
+
+.global-search-hint,
+.global-search-module {
+  color: #64748b;
+}
+
+.global-search-result {
+  color: #334155;
+  background: transparent;
+  transition: background-color .15s ease;
+}
+
+.global-search-result:hover {
+  background: #f8fafc;
+}
+
+.global-search-result.is-selected {
+  background: #eef7f4;
+}
+
+.global-search-label {
+  color: #1e293b;
+}
+
+html[data-theme='black'] .global-search-backdrop {
+  background: rgba(3, 7, 12, .72);
+}
+
+html[data-theme='black'] .global-search-dialog {
+  border-color: #35413e;
+  color: #e6eeeb;
+  background: #171d1b;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+}
+
+html[data-theme='black'] .global-search-header {
+  border-color: #35413e;
+}
+
+html[data-theme='black'] .global-search-icon,
+html[data-theme='black'] .global-search-command,
+html[data-theme='black'] .global-search-hint,
+html[data-theme='black'] .global-search-module {
+  color: #a4b3ad;
+}
+
+html[data-theme='black'] .global-search-input {
+  color: #f1f5f3;
+  caret-color: #83c6b3;
+}
+
+html[data-theme='black'] .global-search-input::placeholder {
+  color: #87958f;
+}
+
+html[data-theme='black'] .global-search-close {
+  border-color: #3a4843;
+  color: #b7c3be;
+  background: #202825;
+}
+
+html[data-theme='black'] .global-search-close:hover {
+  color: #fff;
+  background: #293530;
+}
+
+html[data-theme='black'] .global-search-result {
+  color: #d3ded9;
+}
+
+html[data-theme='black'] .global-search-result:hover {
+  background: #202925;
+}
+
+html[data-theme='black'] .global-search-result.is-selected {
+  background: #1d3932;
+}
+
+html[data-theme='black'] .global-search-label {
+  color: #edf4f0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .global-search-result {
+    transition: none;
+  }
+}

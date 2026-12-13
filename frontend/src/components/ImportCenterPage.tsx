@@ -173,7 +173,7 @@ export function ImportCenterPage() {
                     <div className="font-semibold text-slate-900">{module.label}</div>
                     <div className="text-xs text-slate-500">{module.description}</div>
                   </div>
-                  <span className="rounded-full bg-white px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">
                     {module.requiredFields.join(', ')}
                   </span>
                 </div>

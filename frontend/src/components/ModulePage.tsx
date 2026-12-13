@@ -165,8 +165,8 @@ export function ModulePage({ module, title, columns }: ModulePageProps) {
   };
 
   const productToolbar = module === 'products' ? (
-    <div ref={toolbarRef} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 shadow-soft">
-      <div className="relative flex flex-wrap items-center gap-2">
+    <div ref={toolbarRef} className="mobile-record-toolbar flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 shadow-soft">
+      <div className="mobile-record-toolbar-views relative flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => {
@@ -175,7 +175,7 @@ export function ModulePage({ module, title, columns }: ModulePageProps) {
             setViewOptionsOpen(false);
             setMoreMenuOpen(false);
           }}
-          className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition ${filterOpen ? 'border-brand-300 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'}`}
+          className={`mobile-record-toolbar-filter inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition ${filterOpen ? 'border-brand-300 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'}`}
         >
           <Filter size={15} className="text-slate-500" />
           Filter
@@ -190,7 +190,7 @@ export function ModulePage({ module, title, columns }: ModulePageProps) {
           </div>
         )}
 
-        <div className="relative">
+        <div className="mobile-record-toolbar-sort relative">
           <button
             type="button"
             onClick={() => {
@@ -224,7 +224,7 @@ export function ModulePage({ module, title, columns }: ModulePageProps) {
             setViewOptionsOpen(false);
             setMoreMenuOpen(false);
           }}
-          className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition ${productViewMode === 'list' ? 'border-brand-300 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'}`}
+          className={`mobile-record-toolbar-list inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition ${productViewMode === 'list' ? 'border-brand-300 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'}`}
         >
           <SlidersHorizontal size={15} className="text-slate-500" />
           List View
@@ -238,7 +238,7 @@ export function ModulePage({ module, title, columns }: ModulePageProps) {
             setViewOptionsOpen(false);
             setMoreMenuOpen(false);
           }}
-          className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition ${productViewMode === 'split' ? 'border-brand-300 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'}`}
+          className={`mobile-record-toolbar-split inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition ${productViewMode === 'split' ? 'border-brand-300 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'}`}
         >
           <Columns3 size={15} className="text-slate-500" />
           Split/Column View
@@ -252,13 +252,13 @@ export function ModulePage({ module, title, columns }: ModulePageProps) {
             setViewOptionsOpen(false);
             setMoreMenuOpen(false);
           }}
-          className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition ${productViewMode === 'analytics' ? 'border-brand-300 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'}`}
+          className={`mobile-record-toolbar-analytics inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition ${productViewMode === 'analytics' ? 'border-brand-300 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'}`}
         >
           <BarChart3 size={15} className="text-slate-500" />
           Analytics/Chart View
         </button>
 
-        <div className="relative">
+        <div className="mobile-record-toolbar-layout relative">
           <button
             type="button"
             onClick={() => {
@@ -287,11 +287,11 @@ export function ModulePage({ module, title, columns }: ModulePageProps) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="mobile-record-toolbar-actions flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => queryClient.invalidateQueries({ queryKey: ['module', 'products'] })}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+          className="mobile-record-toolbar-refresh inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
         >
           <RefreshCw size={15} className="text-slate-500" />
           Refresh
@@ -299,12 +299,12 @@ export function ModulePage({ module, title, columns }: ModulePageProps) {
         <button
           type="button"
           onClick={() => navigate(getNewRoute(module))}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand-700 px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-800"
+          className="mobile-record-toolbar-create inline-flex items-center gap-2 rounded-xl bg-brand-700 px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-800"
         >
           <Plus size={15} />
           Create Product
         </button>
-        <div className="relative">
+        <div className="mobile-record-toolbar-more relative">
           <button
             type="button"
             className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
@@ -320,7 +320,7 @@ export function ModulePage({ module, title, columns }: ModulePageProps) {
             <MoreHorizontal size={16} />
           </button>
           {moreMenuOpen && (
-            <div className="absolute right-0 top-12 z-20 min-w-48 rounded-xl border border-slate-200 bg-slate-900 p-1 shadow-xl">
+            <div className="mobile-record-toolbar-more-menu absolute right-0 top-12 z-20 min-w-48 rounded-xl border border-slate-200 bg-slate-900 p-1 shadow-xl">
               <button type="button" onClick={() => { setMoreMenuOpen(false); navigate('/import-center'); }} className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-200 transition hover:bg-slate-800">
                 <span>Import Products</span>
                 <span className="text-amber-300">✨</span>
